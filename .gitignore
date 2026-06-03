@@ -1,0 +1,21 @@
+# Node / tooling
+node_modules/
+node-compile-cache/
+.npm/
+package-lock.json
+*.tsbuildinfo
+.cache/
+
+# Local tooling config (not part of the spec)
+CLAUDE.md
+
+# Editor / OS cruft
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs
+*.log
+npm-debug.log*

@@ -1,10 +1,10 @@
-# api-agent.yaml — Specification v0.1
+# api-agent.yaml — Specification v0.2
 
 **Status:** Draft RFC — open for public comment
 **Proposed by:** Tristan Denyer — AI Engineer World's Fair 2026
 **Repository:** https://github.com/tristandenyer/api-agent-spec
 **License:** Apache 2.0
-**Last updated:** May 30, 2026
+**Last updated:** June 2, 2026
 
 ---
 
@@ -53,6 +53,8 @@ The spec is organized around four questions any agent needs answered before and 
 |---|---|---|
 | **OpenAPI 3.x** | Endpoint shapes, parameters, schemas, security schemes, server URLs | Operational wisdom, failure taxonomy derived from production, human gates, lifecycle |
 | **Arazzo 1.1** | Designed workflow sequences, planned failure actions, async coordination | Failures you discovered, not just failures you anticipated. Production-derived recovery paths. Auto-generation pipeline. Referenced via `refs.arazzo`, not replaced |
+| **auth.md** | How an agent registers and obtains credentials | How a credentialed agent should *operate* safely — which scopes each operation needs, when an auth failure is recoverable, when to escalate to a human. Referenced via `refs.authMd` and bound to operations via `auth.protocol` and `auth.operationScopes`, not replaced |
+| **RFC 9728 OAuth Protected Resource Metadata** | Machine-readable metadata about an OAuth-protected resource server | A pointer to it via `refs.protectedResourceMetadata`, then per-operation scope binding agents can act on directly |
 | **x-agent-trust** | Agent identity verification at the API boundary | Behavioral expectations after identity is established |
 | **MCP server-card** | Tool advertisement from tool to agent | API-side contract from API to agent |
 | **security.txt (RFC 9116)** | Vulnerability disclosure contact info | Runtime failure reporting channel (the feedback layer) |
@@ -65,11 +67,13 @@ The spec is organized around four questions any agent needs answered before and 
 
 An agent that knows any API base URL resolves the file using this order:
 
-1. **Path-append (primary):** `{base-url}/api-agent.yaml`
-   Example: `https://api.example.com/v2/api-agent.yaml`
-
-2. **Well-known fallback:** `https://{domain}/.well-known/api-agent.yaml`
+1. **Well-known (primary):** `https://{domain}/.well-known/api-agent.yaml`
    Example: `https://api.example.com/.well-known/api-agent.yaml`
+   This is the predictable, domain-level location, consistent with `security.txt` (RFC 9116) and the broader `.well-known` convention (RFC 8615). An agent that knows only the domain can find the contract without knowing the versioned path.
+
+2. **Path-append (versioned):** `{base-url}/api-agent.yaml`
+   Example: `https://api.example.com/v2/api-agent.yaml`
+   Where an API serves multiple live versions, each MAY publish a Field Guide next to its versioned surface. When both exist, the versioned file is authoritative for that version; the well-known file SHOULD point an agent to the current default version.
 
 3. **Link header (passive):** Any API response MAY carry:
    `Link: <https://api.example.com/v2/api-agent.yaml>; rel="agent-contract"`
@@ -147,7 +151,12 @@ refs:
   openapi: string         # URI to OpenAPI spec. RECOMMENDED.
   arazzo: string          # URI to Arazzo workflow file, if present.
   docs: string            # URI to human documentation.
-  auth: string            # URI to auth setup documentation.
+  auth: string            # URI to human-readable auth setup documentation.
+  authMd: string          # URI to the API's auth.md. The machine-readable agent
+                          #   registration/credential standard. RECOMMENDED.
+  protectedResourceMetadata: string  # URI to .well-known/oauth-protected-resource
+                          #   (RFC 9728). Lets an agent discover the authorization
+                          #   server and required scopes without out-of-band config.
   changelog: string       # URI to API changelog.
   status: string          # URI to API status page.
   collection: string      # URI to public API collection or workspace.
@@ -197,10 +206,29 @@ model:
 
 ### `auth` — Authentication guidance and human gates
 
-OpenAPI documents what auth schemes exist. This section documents how to set them up and when an agent must stop and involve a human.
+OpenAPI documents what auth schemes exist. `auth.md` documents how an agent registers and obtains credentials. This section binds those to the API's operations: which protocol governs registration, what scopes each operation needs, how to set credentials up, and when an agent must stop and involve a human.
+
+The division of labor is deliberate:
+
+- **`auth.md` answers:** how does an agent register and get credentials?
+- **`api-agent.yaml` answers:** once credentialed, how should the agent operate this API safely?
+
+The field guide does not reinvent agent authentication. It references the auth standard, binds scopes to operations, and describes how agents recover from auth failures — keeping registration in the right standard while making auth usable inside real workflows.
 
 ```yaml
 auth:
+  protocol: string        # The auth standard governing registration and credentials.
+                          #   e.g. auth.md | oauth2 | apiKey | custom. When "auth.md",
+                          #   agents SHOULD fetch refs.authMd to register.
+
+  operationScopes:        # Direct binding of OAuth scopes to operations. Keyed by
+                          #   "METHOD /path". More agent-actionable than scheme-level
+                          #   scope prose: an agent can check it holds the needed scope
+                          #   before calling, and request the delta on 403.
+    "POST /orders/preview": [orders:read]
+    "POST /orders": [orders:write]
+    "POST /orders/{id}/confirm": [orders:write, orders:confirm]
+
   schemes:
     - name: string          # Matches securityScheme name in OpenAPI.
       type: string          # apiKey | oauth2 | bearer | basic | custom
@@ -216,6 +244,10 @@ auth:
   humanGateOnSetup: boolean  # If true, agent MUST pause before first authenticated call
                               # and confirm credentials with operator.
 ```
+
+**Relationship to auth.md:** `auth.md` is the standard for *how an agent registers and obtains credentials*. `api-agent.yaml` does not duplicate it — `auth.protocol: auth.md` declares that registration is governed by auth.md, and `refs.authMd` points to it. What this spec adds on top is operational: `auth.operationScopes` binds scopes to specific operations, `auth.schemes[*].humanPrompt` tells an agent what to ask a human during setup, and the `failures` section (e.g. a `403 insufficient_scope`) tells an agent how to recover from an auth failure mid-workflow. An API should ship both: auth.md for access, api-agent.yaml for safe operation once access is granted.
+
+**Relationship to RFC 9728:** Where an API publishes OAuth Protected Resource Metadata at `/.well-known/oauth-protected-resource`, `refs.protectedResourceMetadata` points to it so an agent can discover the authorization server and scope catalog. `auth.operationScopes` then maps those scopes onto individual operations — the per-operation binding RFC 9728 does not provide.
 
 ---
 
@@ -442,7 +474,7 @@ memory:
 
 ```yaml
 # api.example.com/v2/api-agent.yaml
-apiAgent: "0.1"
+apiAgent: "0.2"
 generated: "2026-05-30T00:00:00Z"
 source: "postman:workspace/orders-api"
 canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
@@ -458,6 +490,8 @@ refs:
   arazzo: "https://api.example.com/v2/workflows.arazzo.yaml"
   docs: "https://docs.example.com/api"
   auth: "https://docs.example.com/api/authentication"
+  authMd: "https://api.example.com/.well-known/auth.md"
+  protectedResourceMetadata: "https://api.example.com/.well-known/oauth-protected-resource"
   changelog: "https://docs.example.com/changelog"
   status: "https://status.example.com"
 
@@ -501,13 +535,18 @@ model:
       warning: "Must be lowercase ISO 4217. Uppercase fails silently."
 
 auth:
+  protocol: "auth.md"
+  operationScopes:
+    "POST /orders/preflight": [orders:read]
+    "POST /orders/place": [orders:write]
+    "POST /orders/{id}/confirm": [orders:write, orders:confirm]
+  humanGateOnSetup: true
   schemes:
     - name: "bearerAuth"
       type: "bearer"
       setupGuide: "https://docs.example.com/api/authentication"
       humanRequired: true
       humanPrompt: "Please provide your API secret key from the developer dashboard under API Keys."
-      humanGateOnSetup: true
 
 constraints:
   defaults:
@@ -546,6 +585,11 @@ failures:
       action: "retry"
       retryDelayMs: 5000
       maxRetries: 2
+    "403":
+      meaning: "Insufficient scope for this operation."
+      action: "humanEscalate"
+      doNotRetry: true
+      recoveryNote: "The token lacks a scope listed in auth.operationScopes for this operation. Request the missing scope via auth.md (refs.authMd), or ask the human to re-authorize."
 
   endpoints:
     "/orders/place":
@@ -663,7 +707,9 @@ This file is designed to be largely AI-generated from the tooling engineers alre
 | Test run results | `failures.*`, `constraints.defaults` |
 | Monitor and failure logs | `failures.endpoints[*].recoveryNote` |
 | API catalog governance metadata | `lifecycle.*`, `info.*` |
-| Collection auth configuration | `auth.schemes` |
+| Collection auth configuration | `auth.schemes`, `auth.protocol` |
+| OpenAPI `security` requirements per operation | `auth.operationScopes` |
+| `.well-known/oauth-protected-resource` (RFC 9728) | `refs.protectedResourceMetadata`, scope catalog for `auth.operationScopes` |
 | Environment variables | `info.sandbox`, server URLs |
 | Pre-request scripts | `constraints.endpoints[*].preconditions` |
 
@@ -703,4 +749,4 @@ Before contributing, please read the existing OpenAPI, Arazzo, x-agent-trust, an
 
 ---
 
-*Draft v0.1 — May 30, 2026*
+*Draft v0.2 — June 2, 2026*

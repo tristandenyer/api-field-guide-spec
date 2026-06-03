@@ -14,27 +14,29 @@ APIs were not designed to teach and lend context to the machines that call them.
 
 ## What it is
 
-A machine-readable YAML file the API author publishes alongside `openapi.yaml`. It does not replace OpenAPI, Arazzo, or any other existing spec. It points to them via a `refs` block, then adds the layer none of them cover.
+A machine-readable YAML file the API author publishes alongside `openapi.yaml`. It does not replace OpenAPI, Arazzo, `auth.md`, or any other existing spec. It points to them via a `refs` block, then adds the layer none of them cover.
+
+It composes cleanly with `auth.md`: `auth.md` answers *how an agent registers and gets credentials*, while `api-agent.yaml` answers *how a credentialed agent operates this API safely* — binding scopes to operations and describing how to recover from auth failures mid-workflow.
 
 Built in four layers:
 
-- **What to know** — conceptual model, key insights, auth guidance, what the docs leave out
+- **What to know** — conceptual model, key insights, auth guidance (registration via `auth.md`, scopes bound per operation), what the docs leave out
 - **What to do** — per-endpoint preconditions, constraints, compensation paths, human-approval thresholds
 - **What changed** — version diffs, deprecation forwarding, sunset notices with successor pointers
 - **What to say** — a feedback channel modeled on `security.txt` so agents can report problems back to the owner
 
 ## How agents find it
 
-An agent appends `/api-agent.yaml` to any API base URL. No prior knowledge required.
-
-```
-https://api.example.com/v2/api-agent.yaml
-```
-
-If that returns nothing, fall back to:
+An agent that knows only the domain looks first at the predictable well-known location — the same convention as `security.txt`. No prior knowledge of the versioned path required.
 
 ```
 https://api.example.com/.well-known/api-agent.yaml
+```
+
+Where an API serves multiple live versions, each may also publish a Field Guide next to its versioned surface:
+
+```
+https://api.example.com/v2/api-agent.yaml
 ```
 
 The file also carries a `canonical` address pointing to a git-committed copy that survives deployment changes, deprecation, and full shutdown.

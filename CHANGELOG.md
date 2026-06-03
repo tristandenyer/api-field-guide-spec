@@ -9,6 +9,22 @@ This spec uses semantic versioning.
 
 ---
 
+## [0.2.0] — 2026-06-02
+
+Merges coauthor review feedback. Additive and backward compatible; existing 0.1.0 files remain valid.
+
+### Added
+- `refs.authMd` — pointer to the API's `auth.md` (machine-readable agent registration/credential standard).
+- `refs.protectedResourceMetadata` — pointer to `.well-known/oauth-protected-resource` (RFC 9728).
+- `auth.protocol` — declares the auth standard governing registration (e.g. `auth.md`).
+- `auth.operationScopes` — direct `METHOD /path` → required-scopes map, more agent-actionable than scheme-level scope prose.
+- `auth.md` and RFC 9728 added to the "Relationship to Existing Specs" table, with a dedicated relationship section.
+- Example `403 insufficient_scope` failure demonstrating mid-workflow auth recovery via `auth.operationScopes` + `refs.authMd`.
+
+### Changed
+- **Discovery order:** `.well-known/api-agent.yaml` is now the primary location; the versioned path-append is the secondary/per-version location. (Was reversed in 0.1.0.)
+- `auth.humanGateOnSetup` documented at the `auth` object level in examples (previously shown nested inside a scheme item).
+
 ## [0.1.0] — 2026-05-30
 
 Initial draft RFC.

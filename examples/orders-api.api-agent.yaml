@@ -1,7 +1,7 @@
 # Example: Financial Orders API
 # Demonstrates preconditions, human gates, compensation, and lifecycle
 
-apiAgent: "0.1"
+apiAgent: "0.2"
 generated: "2026-05-30T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/tristandenyer/api-agent-spec/blob/main/examples/orders-api.api-agent.yaml"
@@ -17,6 +17,8 @@ refs:
   arazzo: "https://api.example.com/v2/workflows.arazzo.yaml"
   docs: "https://docs.example.com/api"
   auth: "https://docs.example.com/api/authentication"
+  authMd: "https://api.example.com/.well-known/auth.md"
+  protectedResourceMetadata: "https://api.example.com/.well-known/oauth-protected-resource"
   changelog: "https://docs.example.com/changelog"
   status: "https://status.example.com"
 
@@ -60,13 +62,18 @@ model:
       warning: "Must be lowercase ISO 4217. Uppercase fails silently and defaults to account currency."
 
 auth:
+  protocol: "auth.md"
+  operationScopes:
+    "POST /orders/preflight": [orders:read]
+    "POST /orders/place": [orders:write]
+    "POST /orders/{id}/confirm": [orders:write, orders:confirm]
+  humanGateOnSetup: true
   schemes:
     - name: "bearerAuth"
       type: "bearer"
       setupGuide: "https://docs.example.com/api/authentication"
       humanRequired: true
       humanPrompt: "Please provide your API secret key from the developer dashboard under API Keys. Do not share this key."
-      humanGateOnSetup: true
 
 constraints:
   defaults:
@@ -105,6 +112,11 @@ failures:
       action: "retry"
       retryDelayMs: 5000
       maxRetries: 2
+    "403":
+      meaning: "Insufficient scope for this operation."
+      action: "humanEscalate"
+      doNotRetry: true
+      recoveryNote: "The token lacks a scope listed in auth.operationScopes for this operation. Request the missing scope via auth.md (refs.authMd), or ask the human to re-authorize. Do not retry with the same token."
 
   endpoints:
     "/orders/place":
