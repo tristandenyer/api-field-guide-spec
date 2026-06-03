@@ -1,0 +1,706 @@
+# api-agent.yaml — Specification v0.1
+
+**Status:** Draft RFC — open for public comment
+**Proposed by:** Tristan Denyer — AI Engineer World's Fair 2026
+**Repository:** https://github.com/tristandenyer/api-agent-spec
+**License:** Apache 2.0
+**Last updated:** May 30, 2026
+
+---
+
+## Introduction
+
+OpenAPI describes the shape of an API. Arazzo describes sequences of calls to achieve a workflow. Neither passes on what engineers learned from actually running the API in production: the rules behind the call sequence, what a successful response actually means in this domain, when to stop and ask a human, or what an agent should do when the API changes or shuts down.
+
+`api-agent.yaml` is a companion spec designed to fill that gap. It is not a replacement for OpenAPI or Arazzo. It points to them, then adds the layer they do not cover: the operational context, behavioral contract, and continuity information an AI agent needs to reason its way to successful API integration with nothing but an endpoint URL and this file.
+
+APIs were not designed to teach and lend context to the machines that call them. This spec gives them a way to do that.
+
+---
+
+## Design Principles
+
+**1. Additive, not replacive.** The file points to the OpenAPI spec, Arazzo workflows, and documentation via a `refs` block. It does not duplicate them.
+
+**2. API-authored, agent-read.** The API owner writes and publishes this file. The agent consumes it. Authority flows from the API, not the agent.
+
+**3. AI-generatable.** The majority of this file can be derived from existing API tooling — collections, test runs, catalogs, monitors. A super prompt fills the gaps that automation cannot reach. Human curation handles the rest.
+
+**4. Durable.** The file must survive deployment changes, deprecation, and full API shutdown via a canonical address that persists in source control.
+
+**5. Agent-first reasoning.** Every field must be interpretable by a reasoning agent without prior knowledge of the API. Ambiguity is a bug in this spec.
+
+**6. Human-in-the-loop aware.** The spec explicitly declares when agents must pause and involve a human — for auth setup, for approval thresholds, for ambiguous situations.
+
+---
+
+## Built in Four Layers
+
+The spec is organized around four questions any agent needs answered before and during API integration:
+
+| Layer | Question | Sections |
+|---|---|---|
+| **What to know** | What is this API, how does it work, what do the docs leave out? | `info`, `refs`, `model`, `auth` |
+| **What to do** | What are the rules per endpoint? | `constraints`, `failures`, `humanGates` |
+| **What changed** | What is different from the last version, and what happens when this API ends? | `lifecycle` |
+| **What to say** | How does the agent report a problem back to the owner? | `feedback` |
+
+---
+
+## Relationship to Existing Specs
+
+| Spec | What it covers | What api-agent.yaml adds |
+|---|---|---|
+| **OpenAPI 3.x** | Endpoint shapes, parameters, schemas, security schemes, server URLs | Operational wisdom, failure taxonomy derived from production, human gates, lifecycle |
+| **Arazzo 1.1** | Designed workflow sequences, planned failure actions, async coordination | Failures you discovered, not just failures you anticipated. Production-derived recovery paths. Auto-generation pipeline. Referenced via `refs.arazzo`, not replaced |
+| **x-agent-trust** | Agent identity verification at the API boundary | Behavioral expectations after identity is established |
+| **MCP server-card** | Tool advertisement from tool to agent | API-side contract from API to agent |
+| **security.txt (RFC 9116)** | Vulnerability disclosure contact info | Runtime failure reporting channel (the feedback layer) |
+| **RFC 9727 api-catalog** | Machine-readable index of APIs at a domain | Proposes `agent-contract` link relation to point to each API version's `api-agent.yaml` |
+| **agents.txt / OSSA** | Agent-side capability declarations | Nothing — orthogonal |
+
+---
+
+## Discovery
+
+An agent that knows any API base URL resolves the file using this order:
+
+1. **Path-append (primary):** `{base-url}/api-agent.yaml`
+   Example: `https://api.example.com/v2/api-agent.yaml`
+
+2. **Well-known fallback:** `https://{domain}/.well-known/api-agent.yaml`
+   Example: `https://api.example.com/.well-known/api-agent.yaml`
+
+3. **Link header (passive):** Any API response MAY carry:
+   `Link: <https://api.example.com/v2/api-agent.yaml>; rel="agent-contract"`
+
+4. **API Catalog (directory):** We propose extending `/.well-known/api-catalog` (RFC 9727) with an `agent-contract` link relation so API publishers can expose all versions and their Field Guides in one place:
+
+```json
+{
+  "linkset": [
+    {
+      "anchor": "https://api.example.com/v2/",
+      "describedby": [{"href": "https://api.example.com/v2/openapi.yaml"}],
+      "agent-contract": [{"href": "https://api.example.com/v2/api-agent.yaml"}]
+    }
+  ]
+}
+```
+
+5. **Canonical (durable):** The `canonical` field inside the file points to a git-committed copy that persists through deployment changes and shutdown. Agents that have previously read the file SHOULD cache this address and persist it to their memory store or project `AGENTS.md`.
+
+---
+
+## File Structure
+
+```yaml
+# Top-level fields
+apiAgent: "0.1"          # REQUIRED. Spec version.
+generated: <ISO 8601>    # REQUIRED. When this file was last generated or updated.
+source: <string>         # OPTIONAL. Generation source.
+canonical: <URI>         # REQUIRED. Durable git/CDN address for this file.
+signed: <string>         # OPTIONAL. OpenPGP/JWS signature for tamper detection.
+
+# Sections (all OPTIONAL unless noted)
+info: ...                # API identity and context
+refs: ...                # Pointers to existing specs and docs
+model: ...               # Conceptual model and happy path
+auth: ...                # Auth guidance and human-in-the-loop triggers
+constraints: ...         # Per-endpoint behavioral rules
+failures: ...            # Error taxonomy and recovery actions
+humanGates: ...          # Approval thresholds and escalation paths
+lifecycle: ...           # Versioning, deprecation, sunset, successor
+feedback: ...            # Agent-to-owner reporting channel
+tooling: ...             # Sidechannel connections for reasoning and enrichment
+memory: ...              # Fields the agent should persist across sessions
+```
+
+---
+
+## Full Schema
+
+### `info` — API identity
+
+```yaml
+info:
+  title: string           # REQUIRED. Human-readable API name.
+  summary: string         # One-line purpose.
+  description: string     # Extended description. CommonMark supported.
+  contact:
+    name: string
+    email: string
+    url: string
+  termsOfService: string  # URI to ToS.
+  sandbox: string         # URI to sandbox/test environment.
+  rateLimitDocs: string   # URI to rate limit documentation.
+```
+
+**Relationship to OpenAPI:** `info` in OpenAPI covers title, version, contact, and license. `api-agent.yaml` adds `sandbox` and `rateLimitDocs` as agent-actionable fields not present in OpenAPI's info object.
+
+---
+
+### `refs` — Pointers to existing sources of truth
+
+```yaml
+refs:
+  openapi: string         # URI to OpenAPI spec. RECOMMENDED.
+  arazzo: string          # URI to Arazzo workflow file, if present.
+  docs: string            # URI to human documentation.
+  auth: string            # URI to auth setup documentation.
+  changelog: string       # URI to API changelog.
+  status: string          # URI to API status page.
+  collection: string      # URI to public API collection or workspace.
+  agentTrust: string      # URI to x-agent-trust extension, if present.
+```
+
+**Design note:** An agent SHOULD fetch and reason over the referenced OpenAPI spec and Arazzo file alongside this document. This file does not replace them. It indexes them and adds what they omit. The OpenAPI spec itself may not be discoverable without this `refs.openapi` pointer — there is no universal standard for where OpenAPI files are hosted.
+
+---
+
+### `model` — Conceptual understanding
+
+This is the handbook layer. Things an engineer learns in the first week that no spec captures.
+
+```yaml
+model:
+  entities:               # Core domain objects.
+    - name: string
+      description: string
+      relationships: string  # How this entity relates to others.
+
+  happyPath:              # The canonical sequence for the primary use case.
+    description: string
+    steps:
+      - operation: string   # Path or operationId.
+        purpose: string     # Why this step exists.
+        produces: string    # What the agent should extract from the response.
+
+  keyInsights:            # Things that are true but not in the OpenAPI spec.
+    - string
+
+  commonMistakes:         # What agents and developers get wrong.
+    - mistake: string
+      correction: string
+
+  parameterGotchas:       # Parameters that behave unexpectedly.
+    - parameter: string
+      endpoint: string
+      warning: string
+```
+
+**Relationship to OpenAPI:** OpenAPI has `description` fields on parameters and operations. These are unstructured prose. `model.keyInsights`, `model.commonMistakes`, and `model.parameterGotchas` are structured equivalents an agent can reason over programmatically.
+
+**Relationship to Arazzo:** Arazzo captures designed workflows. `model.happyPath` captures the sequence the API author recommends based on production experience. These may differ. Both are useful. Where an Arazzo file exists, `model.happyPath` steps SHOULD reference Arazzo `workflowId` values rather than duplicating the sequence. See Open Question 6.
+
+---
+
+### `auth` — Authentication guidance and human gates
+
+OpenAPI documents what auth schemes exist. This section documents how to set them up and when an agent must stop and involve a human.
+
+```yaml
+auth:
+  schemes:
+    - name: string          # Matches securityScheme name in OpenAPI.
+      type: string          # apiKey | oauth2 | bearer | basic | custom
+      setupGuide: string    # URI or inline instructions for obtaining credentials.
+      sandboxKey: string    # A safe test/sandbox key if one exists publicly.
+      humanRequired: boolean  # REQUIRED. True if a human must obtain credentials.
+      humanPrompt: string   # What to ask the human. Used by agent to formulate request.
+      scopes:               # OAuth scope guidance.
+        - scope: string
+          minimumFor: string
+          description: string
+
+  humanGateOnSetup: boolean  # If true, agent MUST pause before first authenticated call
+                              # and confirm credentials with operator.
+```
+
+---
+
+### `constraints` — Per-endpoint behavioral rules
+
+```yaml
+constraints:
+  defaults:               # Apply to all endpoints unless overridden.
+    cooldownAfterFailureMs: integer
+    maxRetriesOnTimeout: integer
+    idempotencyKeyRequired: boolean
+
+  endpoints:
+    "{path}":
+      preconditions:      # Must be satisfied before calling this endpoint.
+        - type: recentCall
+          path: string
+          withinMs: integer
+        - type: fieldPresent
+          field: string
+        - type: testsPassed
+          collection: string
+
+      limits:
+        maxAmountUsd: number
+        maxQuantity: integer
+        maxPositionPct: number
+        cooldownAfterFailureMs: integer
+        callsPerMinute: integer
+
+      idempotency:
+        required: boolean
+        keyHeader: string
+        scope: string
+
+      sideEffects:
+        - string
+
+      reversible: boolean
+      compensationPath: string
+```
+
+**Relationship to OpenAPI:** OpenAPI has no fields for preconditions, idempotency scope, side effect declarations, or reversibility. `x-` extensions exist but have no standard schema. This section provides that schema.
+
+**Relationship to Arazzo:** Arazzo `onFailure` actions operate within a defined workflow execution context. `constraints` is endpoint-level, API-authored, and applies regardless of which workflow or agent is calling.
+
+---
+
+### `failures` — Error taxonomy and recovery actions
+
+```yaml
+failures:
+  global:                 # Apply to all endpoints.
+    "{statusCode}":
+      meaning: string
+      action: string      # backoff | retry | failover | stop | humanEscalate | checkIdempotency
+      retryAfterHeader: boolean
+      retryDelayMs: integer
+      maxRetries: integer
+      doNotRetry: boolean
+
+  endpoints:
+    "{path}":
+      "{statusCode}":
+        meaning: string
+        action: string
+        failoverTo: string
+        compensate: boolean
+        humanEscalate: boolean
+        recoveryNote: string   # Free text. What an engineer would tell you to do.
+                               # This is the Slack-thread-at-2am knowledge, structured.
+```
+
+**Design note:** `recoveryNote` is intentionally free text. Production failure knowledge is often too nuanced for a rigid schema. An agent can read and reason over it directly.
+
+**Relationship to Arazzo:** Arazzo `onFailure` covers failures anticipated in a designed workflow. `failures` covers the full error taxonomy from the API author's perspective, including errors discovered in production that no workflow anticipated.
+
+---
+
+### `humanGates` — Approval thresholds and escalation
+
+```yaml
+humanGates:
+  endpoints:
+    "{path}":
+      conditions:
+        - field: string
+          operator: string    # gt | lt | gte | lte | eq
+          value: number|string
+          reason: string
+
+      transport:
+        - slack
+        - teams
+        - email
+        - sms
+        - webhook
+
+      timeoutMs: integer
+      onTimeout: string       # abandon | proceed | compensate
+      approvalPrompt: string  # What to show the human approver.
+```
+
+---
+
+### `lifecycle` — Versioning, deprecation, and sunset
+
+```yaml
+lifecycle:
+  status: string          # REQUIRED. active | deprecated | sunset
+  version: string         # Current version. Semver recommended.
+  apiVersion: string      # API version this file describes.
+
+  changedFrom: string
+  changeDate: string      # ISO 8601
+  changeSummary: string
+  breakingChanges:
+    - field: string
+      was: string
+      now: string
+      migrationNote: string
+
+  deprecatedEndpoints:
+    "{path}":
+      since: string
+      reason: string
+      replacement: string
+      sunsetDate: string
+
+  sunsetDate: string      # ISO 8601. Null if not planned.
+  successor:
+    url: string
+    agentContract: string  # URI to successor's api-agent.yaml. RECOMMENDED when status is sunset.
+    migrationGuide: string
+    notes: string
+```
+
+**Design note:** `successor.agentContract` is the field that enables graceful agent adaptation at shutdown. An agent that reads this field can fetch the successor's `api-agent.yaml` and re-bootstrap without human intervention. The canonical address in git ensures this forwarding information survives even after the live endpoint goes dark.
+
+**Relationship to OpenAPI:** OpenAPI has `deprecated: true` on operations. It has no structured sunset date, successor reference, breaking change taxonomy, or agent-readable migration path.
+
+---
+
+### `feedback` — Agent-to-owner reporting channel
+
+Modeled on `security.txt` (RFC 9116). Gives agents a structured channel to report problems back to the API owner.
+
+```yaml
+feedback:
+  contact: string         # REQUIRED. mailto: or https: URI.
+  report: string          # URI to structured reporting endpoint.
+  pgpKey: string          # URI to PGP public key for encrypted reports.
+  policy: string          # URI to feedback handling policy.
+
+  accepts:
+    - undocumented_error
+    - contract_mismatch
+    - missing_compensation
+    - wrong_behavior
+    - stale_contract
+    - auth_problem
+    - other
+
+  reportSchema:
+    agentId: string
+    endpoint: string
+    observedBehavior: string
+    expectedBehavior: string
+    statusCode: integer
+    timestamp: string
+    contractVersion: string
+```
+
+**Relationship to security.txt:** `security.txt` is for reporting security vulnerabilities. The `feedback` section is for reporting operational contract failures. An API should ship both. They serve different audiences.
+
+---
+
+### `tooling` — Sidechannel connections for reasoning and enrichment
+
+Gives agents references to executable connections they can use to reason about the API, validate their integration, or enrich their understanding before and during calls.
+
+```yaml
+tooling:
+  collection:
+    url: string           # URI to a public API collection.
+    purpose: string       # What the agent can learn or do with this collection.
+
+  testRunner:
+    type: string          # cli | api | webhook
+    install: string       # Installation instructions if CLI.
+    run: string           # Command or endpoint to execute tests.
+    collection: string    # URI to the test collection to run.
+    purpose: string
+
+  mcp:
+    url: string           # MCP server URL if available.
+    purpose: string
+
+  sandbox:
+    url: string           # Safe environment for testing calls before production.
+    purpose: string
+```
+
+**Design note:** The `purpose` field is required for each tooling entry. An agent needs to know not just that a connection exists but when and why to use it. "Run contract tests before calling production endpoints" is an instruction an agent can act on. A URL alone is not.
+
+---
+
+### `memory` — Fields the agent should persist across sessions
+
+Tells the agent which fields are worth writing down for future sessions. Where the agent stores this information depends on its framework — an `AGENTS.md` file, an MCP memory server, or a long-term memory store.
+
+```yaml
+memory:
+  suggestPersist:
+    - canonical           # The durable address for this file.
+    - lifecycle.version   # The version the agent last read.
+    - model.keyInsights   # Domain knowledge worth carrying forward.
+    - auth.schemes[*].humanPrompt  # What to ask the human next time.
+```
+
+---
+
+## Complete Example
+
+```yaml
+# api.example.com/v2/api-agent.yaml
+apiAgent: "0.1"
+generated: "2026-05-30T00:00:00Z"
+source: "postman:workspace/orders-api"
+canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
+
+info:
+  title: "Example Orders API"
+  summary: "Create and manage payment orders."
+  sandbox: "https://api.example.com/v2/sandbox"
+  rateLimitDocs: "https://docs.example.com/rate-limits"
+
+refs:
+  openapi: "https://api.example.com/v2/openapi.yaml"
+  arazzo: "https://api.example.com/v2/workflows.arazzo.yaml"
+  docs: "https://docs.example.com/api"
+  auth: "https://docs.example.com/api/authentication"
+  changelog: "https://docs.example.com/changelog"
+  status: "https://status.example.com"
+
+model:
+  entities:
+    - name: Order
+      description: "A payment proposal. Not live until confirmed."
+      relationships: "Contains LineItems. Must be confirmed to charge."
+    - name: LineItem
+      description: "A single product or service within an Order."
+    - name: Fulfillment
+      description: "Created when an Order is confirmed and charged."
+
+  happyPath:
+    description: "Create and confirm a payment order."
+    steps:
+      - operation: "/orders/preflight"
+        purpose: "Validate the order payload before committing."
+        produces: "preflightToken required for /orders/place"
+      - operation: "/orders/place"
+        purpose: "Create the order proposal."
+        produces: "orderId for confirmation step"
+      - operation: "/orders/{id}/confirm"
+        purpose: "Confirm and charge the order."
+        produces: "fulfillmentId"
+
+  keyInsights:
+    - "An order is not live until confirmed. /orders/place is a proposal, not a charge."
+    - "The preflightToken expires in 5000ms. Call /orders/place immediately after preflight."
+    - "Confirmed orders cannot be modified, only cancelled within 30 seconds."
+
+  commonMistakes:
+    - mistake: "Calling /orders/place without /orders/preflight first."
+      correction: "Always run preflight within 5 seconds of place."
+    - mistake: "Retrying /orders/place after a timeout."
+      correction: "Check idempotency key status at /orders/idempotency/{key} before retrying."
+
+  parameterGotchas:
+    - parameter: "currency"
+      endpoint: "/orders/place"
+      warning: "Must be lowercase ISO 4217. Uppercase fails silently."
+
+auth:
+  schemes:
+    - name: "bearerAuth"
+      type: "bearer"
+      setupGuide: "https://docs.example.com/api/authentication"
+      humanRequired: true
+      humanPrompt: "Please provide your API secret key from the developer dashboard under API Keys."
+      humanGateOnSetup: true
+
+constraints:
+  defaults:
+    cooldownAfterFailureMs: 60000
+    maxRetriesOnTimeout: 2
+    idempotencyKeyRequired: false
+
+  endpoints:
+    "/orders/place":
+      preconditions:
+        - type: recentCall
+          path: "/orders/preflight"
+          withinMs: 5000
+      limits:
+        maxAmountUsd: 50
+        cooldownAfterFailureMs: 60000
+      idempotency:
+        required: true
+        keyHeader: "Idempotency-Key"
+        scope: "24h"
+      sideEffects:
+        - "Creates a pending charge on the payment method"
+        - "Reserves inventory"
+      reversible: true
+      compensationPath: "/orders/{id}/cancel"
+
+failures:
+  global:
+    "429":
+      meaning: "Rate limit exceeded."
+      action: "backoff"
+      retryAfterHeader: true
+      maxRetries: 3
+    "500":
+      meaning: "Internal server error."
+      action: "retry"
+      retryDelayMs: 5000
+      maxRetries: 2
+
+  endpoints:
+    "/orders/place":
+      "409":
+        meaning: "Duplicate idempotency key with different payload."
+        action: "stop"
+        doNotRetry: true
+        recoveryNote: "A different order was already placed with this idempotency key. Check /orders/idempotency/{key} to retrieve the original."
+      "503":
+        meaning: "Orders service temporarily unavailable."
+        action: "failover"
+        failoverTo: "/orders/queue"
+        recoveryNote: "Queue endpoint accepts the same payload and processes async. Poll /orders/{id}/status for completion."
+
+humanGates:
+  endpoints:
+    "/orders/place":
+      conditions:
+        - field: "amount"
+          operator: "gt"
+          value: 50
+          reason: "Orders above $50 require explicit human authorization."
+      transport:
+        - slack
+        - teams
+      timeoutMs: 300000
+      onTimeout: "abandon"
+      approvalPrompt: "An agent is requesting to place an order for {amount} {currency}. Items: {lineItems}. Approve?"
+
+lifecycle:
+  status: "active"
+  version: "2.1.0"
+  apiVersion: "v2"
+  changedFrom: "2.0.0"
+  changeDate: "2026-03-15"
+  changeSummary: "Preflight is now required before place. Cooldown increased to 60s."
+  breakingChanges:
+    - field: "/orders/place"
+      was: "Preflight optional"
+      now: "Preflight required within 5000ms"
+      migrationNote: "Add a /orders/preflight call immediately before every /orders/place call."
+  deprecatedEndpoints:
+    "/orders/direct":
+      since: "2026-03-15"
+      reason: "Replaced by preflight+place flow for safety."
+      replacement: "/orders/place"
+      sunsetDate: "2026-09-15"
+  sunsetDate: null
+  successor: null
+
+feedback:
+  contact: "mailto:api-issues@example.com"
+  report: "https://api.example.com/v2/agent-feedback"
+  policy: "https://docs.example.com/api/agent-feedback-policy"
+  accepts:
+    - undocumented_error
+    - contract_mismatch
+    - missing_compensation
+    - wrong_behavior
+    - stale_contract
+    - auth_problem
+  reportSchema:
+    agentId: "string"
+    endpoint: "string"
+    observedBehavior: "string"
+    expectedBehavior: "string"
+    statusCode: "integer"
+    timestamp: "string"
+    contractVersion: "string"
+
+tooling:
+  testRunner:
+    type: "cli"
+    install: "npm install -g newman"
+    run: "newman run api-agent-tests.postman_collection.json"
+    purpose: "Run contract tests before calling production endpoints."
+  sandbox:
+    url: "https://api.example.com/v2/sandbox"
+    purpose: "Safe environment for testing calls before going to production."
+
+memory:
+  suggestPersist:
+    - canonical
+    - lifecycle.version
+    - model.keyInsights
+    - auth.schemes[*].humanPrompt
+```
+
+---
+
+## What This Spec Does NOT Cover
+
+The following are explicitly out of scope. Existing specs handle these better.
+
+- **Agent-to-agent communication.** Covered by A2A and Cisco AGP.
+- **Tool advertisement from tool to agent.** Covered by MCP.
+- **Designed workflow sequencing.** Use Arazzo. Reference it via `refs.arazzo`.
+- **Request/response schema validation.** Covered by OpenAPI. Reference via `refs.openapi`.
+- **Agent identity verification.** Covered by x-agent-trust. Reference via `refs.agentTrust`.
+- **Security vulnerability disclosure.** Covered by security.txt. The `feedback` section covers operational failures only.
+- **LLM hallucination.** Not addressable at the spec layer.
+- **Agent reasoning quality.** This spec provides the information. What the agent does with it is outside scope.
+- **Multi-agent coordination.** Out of scope for v0.1.
+
+---
+
+## Generation Pipeline
+
+This file is designed to be largely AI-generated from the tooling engineers already use. A super prompt walks the engineer through the fields that automation cannot derive.
+
+| Source | Populates |
+|---|---|
+| API collection requests and examples | `model.happyPath`, `refs.openapi` |
+| Collection description fields | `model.keyInsights`, `model.commonMistakes` |
+| Test run results | `failures.*`, `constraints.defaults` |
+| Monitor and failure logs | `failures.endpoints[*].recoveryNote` |
+| API catalog governance metadata | `lifecycle.*`, `info.*` |
+| Collection auth configuration | `auth.schemes` |
+| Environment variables | `info.sandbox`, server URLs |
+| Pre-request scripts | `constraints.endpoints[*].preconditions` |
+
+Human curation required for: `model.parameterGotchas`, `humanGates`, `auth.humanPrompt`, `lifecycle.breakingChanges[*].migrationNote`, and `feedback.*`.
+
+---
+
+## Versioning
+
+This spec uses semantic versioning. The `apiAgent` field in the file designates the spec version in use.
+
+- **Patch releases** (0.1.x): Clarifications only. No schema changes.
+- **Minor releases** (0.x.0): Additive fields. Backward compatible.
+- **Major releases** (x.0.0): Breaking schema changes. Require tooling updates.
+
+---
+
+## Open Questions for RFC
+
+1. Should `humanGates.transport` reference an existing notification standard such as CloudEvents rather than a flat list?
+2. Should `auth.schemes[*].sandboxKey` be a separate file to avoid accidental credential exposure?
+3. Should `lifecycle.successor.agentContract` be a REQUIRED field for any file with `status: sunset`?
+4. Should `feedback.reportSchema` be a JSON Schema object rather than a flat field map?
+5. Should there be a `testing` section pointing to a collection agents can run to verify their integration before going live?
+6. Should `model.happyPath` reference Arazzo `workflowId` values where an Arazzo file exists, rather than duplicating the sequence?
+7. How should `api-agent.yaml` handle APIs with multiple versions simultaneously (v1 still live, v2 active)?
+8. Should the `agent-contract` link relation for RFC 9727 be proposed as a formal IANA registration alongside this spec?
+9. Should `memory.suggestPersist` reference a specific memory standard such as an MCP memory server schema?
+
+---
+
+## Contributing
+
+This is a public draft. Contributions welcome via GitHub issues and pull requests.
+
+Before contributing, please read the existing OpenAPI, Arazzo, x-agent-trust, and RFC 9727 specs to ensure proposals are additive and not duplicative.
+
+---
+
+*Draft v0.1 — May 30, 2026*

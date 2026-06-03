@@ -1,0 +1,185 @@
+# Example: Financial Orders API
+# Demonstrates preconditions, human gates, compensation, and lifecycle
+
+apiAgent: "0.1"
+generated: "2026-05-30T00:00:00Z"
+source: "generated:super-prompt"
+canonical: "https://github.com/tristandenyer/api-agent-spec/blob/main/examples/orders-api.api-agent.yaml"
+
+info:
+  title: "Example Orders API"
+  summary: "Create and manage payment orders."
+  sandbox: "https://api.example.com/v2/sandbox"
+  rateLimitDocs: "https://docs.example.com/rate-limits"
+
+refs:
+  openapi: "https://api.example.com/v2/openapi.yaml"
+  arazzo: "https://api.example.com/v2/workflows.arazzo.yaml"
+  docs: "https://docs.example.com/api"
+  auth: "https://docs.example.com/api/authentication"
+  changelog: "https://docs.example.com/changelog"
+  status: "https://status.example.com"
+
+model:
+  entities:
+    - name: Order
+      description: "A payment proposal. Not live until confirmed."
+      relationships: "Contains LineItems. Must be confirmed to charge."
+    - name: LineItem
+      description: "A single product or service within an Order."
+    - name: Fulfillment
+      description: "Created when an Order is confirmed and charged."
+
+  happyPath:
+    description: "Create and confirm a payment order."
+    steps:
+      - operation: "/orders/preflight"
+        purpose: "Validate the order payload before committing."
+        produces: "preflightToken required for /orders/place"
+      - operation: "/orders/place"
+        purpose: "Create the order proposal."
+        produces: "orderId for confirmation step"
+      - operation: "/orders/{id}/confirm"
+        purpose: "Confirm and charge the order."
+        produces: "fulfillmentId"
+
+  keyInsights:
+    - "An order is not live until confirmed. /orders/place is a proposal, not a charge."
+    - "The preflightToken expires in 5000ms. Call /orders/place immediately after preflight."
+    - "Confirmed orders cannot be modified, only cancelled within 30 seconds."
+
+  commonMistakes:
+    - mistake: "Calling /orders/place without /orders/preflight first."
+      correction: "Always run preflight within 5 seconds of place."
+    - mistake: "Retrying /orders/place after a timeout without checking idempotency."
+      correction: "Check /orders/idempotency/{key} before retrying to avoid duplicate charges."
+
+  parameterGotchas:
+    - parameter: "currency"
+      endpoint: "/orders/place"
+      warning: "Must be lowercase ISO 4217. Uppercase fails silently and defaults to account currency."
+
+auth:
+  schemes:
+    - name: "bearerAuth"
+      type: "bearer"
+      setupGuide: "https://docs.example.com/api/authentication"
+      humanRequired: true
+      humanPrompt: "Please provide your API secret key from the developer dashboard under API Keys. Do not share this key."
+      humanGateOnSetup: true
+
+constraints:
+  defaults:
+    cooldownAfterFailureMs: 60000
+    maxRetriesOnTimeout: 2
+    idempotencyKeyRequired: false
+
+  endpoints:
+    "/orders/place":
+      preconditions:
+        - type: recentCall
+          path: "/orders/preflight"
+          withinMs: 5000
+      limits:
+        maxAmountUsd: 50
+        cooldownAfterFailureMs: 60000
+      idempotency:
+        required: true
+        keyHeader: "Idempotency-Key"
+        scope: "24h"
+      sideEffects:
+        - "Creates a pending charge on the payment method"
+        - "Reserves inventory"
+      reversible: true
+      compensationPath: "/orders/{id}/cancel"
+
+failures:
+  global:
+    "429":
+      meaning: "Rate limit exceeded."
+      action: "backoff"
+      retryAfterHeader: true
+      maxRetries: 3
+    "500":
+      meaning: "Internal server error."
+      action: "retry"
+      retryDelayMs: 5000
+      maxRetries: 2
+
+  endpoints:
+    "/orders/place":
+      "409":
+        meaning: "Duplicate idempotency key with different payload."
+        action: "stop"
+        doNotRetry: true
+        recoveryNote: "A different order was already placed with this idempotency key. Check /orders/idempotency/{key} to retrieve the original order."
+      "503":
+        meaning: "Orders service temporarily unavailable."
+        action: "failover"
+        failoverTo: "/orders/queue"
+        recoveryNote: "Queue endpoint accepts the same payload and processes async. Poll /orders/{id}/status for completion."
+
+humanGates:
+  endpoints:
+    "/orders/place":
+      conditions:
+        - field: "amount"
+          operator: "gt"
+          value: 50
+          reason: "Orders above $50 require explicit human authorization."
+      transport:
+        - slack
+        - teams
+      timeoutMs: 300000
+      onTimeout: "abandon"
+      approvalPrompt: "An agent is requesting to place an order for {amount} {currency}. Items: {lineItems}. Approve?"
+
+lifecycle:
+  status: "active"
+  version: "2.1.0"
+  apiVersion: "v2"
+  changedFrom: "2.0.0"
+  changeDate: "2026-03-15"
+  changeSummary: "Preflight is now required before place. Cooldown increased to 60s."
+  breakingChanges:
+    - field: "/orders/place"
+      was: "Preflight optional"
+      now: "Preflight required within 5000ms"
+      migrationNote: "Add a /orders/preflight call immediately before every /orders/place call."
+  deprecatedEndpoints:
+    "/orders/direct":
+      since: "2026-03-15"
+      reason: "Replaced by the safer preflight+place flow."
+      replacement: "/orders/place"
+      sunsetDate: "2026-09-15"
+  sunsetDate: null
+  successor: null
+
+feedback:
+  contact: "mailto:api-issues@example.com"
+  report: "https://api.example.com/v2/agent-feedback"
+  policy: "https://docs.example.com/api/agent-feedback-policy"
+  accepts:
+    - undocumented_error
+    - contract_mismatch
+    - missing_compensation
+    - wrong_behavior
+    - stale_contract
+    - auth_problem
+
+tooling:
+  testRunner:
+    type: "cli"
+    install: "npm install -g newman"
+    run: "newman run api-agent-tests.postman_collection.json"
+    purpose: "Run contract tests before calling production endpoints."
+  sandbox:
+    url: "https://api.example.com/v2/sandbox"
+    purpose: "Safe environment for testing calls before production."
+
+memory:
+  suggestPersist:
+    - canonical
+    - lifecycle.version
+    - model.keyInsights
+    - auth.schemes[0].humanPrompt

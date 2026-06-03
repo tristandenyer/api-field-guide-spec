@@ -1,0 +1,48 @@
+# Example: Sunset API
+# Demonstrates lifecycle.status: sunset with successor pointer
+# This is what api-agent.yaml looks like when an API retires
+# The canonical address in git keeps this file alive after the endpoint goes dark
+
+apiAgent: "0.1"
+generated: "2026-05-30T00:00:00Z"
+source: "generated:super-prompt"
+canonical: "https://github.com/tristandenyer/api-agent-spec/blob/main/examples/sunset-api.api-agent.yaml"
+
+info:
+  title: "Example Legacy API (Sunset)"
+  summary: "This API has been retired. See successor below."
+
+refs:
+  openapi: "https://api.example.com/v1/openapi.yaml"
+  docs: "https://docs.example.com/v1"
+
+model:
+  keyInsights:
+    - "This API is no longer active. All endpoints return 410 Gone."
+    - "The v2 API is a full replacement. All v1 resources have been migrated."
+    - "Your existing API keys will work with the v2 API without changes."
+
+lifecycle:
+  status: "sunset"
+  version: "1.9.0"
+  apiVersion: "v1"
+  changedFrom: "1.8.0"
+  changeDate: "2026-05-01"
+  changeSummary: "Final release before sunset. No new features. Migration guide published."
+  sunsetDate: "2026-05-30"
+  successor:
+    url: "https://api.example.com/v2"
+    agentContract: "https://api.example.com/v2/api-agent.yaml"
+    migrationGuide: "https://docs.example.com/migration/v1-to-v2"
+    notes: "All v1 endpoints have direct v2 equivalents. Authentication is unchanged. Response shapes are identical except for the new fulfillmentId field on order confirmation."
+
+feedback:
+  contact: "mailto:api-issues@example.com"
+  accepts:
+    - stale_contract
+    - other
+
+memory:
+  suggestPersist:
+    - lifecycle.successor.agentContract
+    - lifecycle.successor.url

@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tristandenyer/api-agent-spec/blob/main/schema/api-agent.schema.json",
+  "title": "api-agent.yaml",
+  "description": "JSON Schema for the api-agent.yaml spec v0.1",
+  "type": "object",
+  "required": ["apiAgent", "generated", "canonical"],
+  "additionalProperties": false,
+  "properties": {
+
+    "apiAgent": {
+      "type": "string",
+      "description": "Spec version in use.",
+      "enum": ["0.1"]
+    },
+
+    "generated": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of when this file was last generated or updated."
+    },
+
+    "source": {
+      "type": "string",
+      "description": "Generation source. e.g. postman:workspace/my-api"
+    },
+
+    "canonical": {
+      "type": "string",
+      "format": "uri",
+      "description": "Durable git or CDN address for this file. Must survive deployment changes and shutdown."
+    },
+
+    "signed": {
+      "type": "string",
+      "description": "OpenPGP or JWS signature for tamper detection."
+    },
+
+    "info": {
+      "type": "object",
+      "description": "API identity and context.",
+      "required": ["title"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "description": { "type": "string" },
+        "contact": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "email": { "type": "string", "format": "email" },
+            "url": { "type": "string", "format": "uri" }
+          }
+        },
+        "termsOfService": { "type": "string", "format": "uri" },
+        "sandbox": { "type": "string", "format": "uri" },
+        "rateLimitDocs": { "type": "string", "format": "uri" }
+      }
+    },
+
+    "refs": {
+      "type": "object",
+      "description": "Pointers to existing sources of truth. Does not replace them.",
+      "additionalProperties": false,
+      "properties": {
+        "openapi": { "type": "string", "format": "uri" },
+        "arazzo": { "type": "string", "format": "uri" },
+        "docs": { "type": "string", "format": "uri" },
+        "auth": { "type": "string", "format": "uri" },
+        "changelog": { "type": "string", "format": "uri" },
+        "status": { "type": "string", "format": "uri" },
+        "collection": { "type": "string", "format": "uri" },
+        "agentTrust": { "type": "string", "format": "uri" }
+      }
+    },
+
+    "model": {
+      "type": "object",
+      "description": "Conceptual understanding. What engineers learn that no spec captures.",
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "description": { "type": "string" },
+              "relationships": { "type": "string" }
+            }
+          }
+        },
+        "happyPath": {
+          "type": "object",
+          "properties": {
+            "description": { "type": "string" },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["operation"],
+                "properties": {
+                  "operation": { "type": "string" },
+                  "purpose": { "type": "string" },
+                  "produces": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "keyInsights": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "commonMistakes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["mistake", "correction"],
+            "properties": {
+              "mistake": { "type": "string" },
+              "correction": { "type": "string" }
+            }
+          }
+        },
+        "parameterGotchas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["parameter", "warning"],
+            "properties": {
+              "parameter": { "type": "string" },
+              "endpoint": { "type": "string" },
+              "warning": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "humanGateOnSetup": { "type": "boolean" },
+        "schemes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "humanRequired"],
+            "properties": {
+              "name": { "type": "string" },
+              "type": {
+                "type": "string",
+                "enum": ["apiKey", "oauth2", "bearer", "basic", "custom"]
+              },
+              "setupGuide": { "type": "string" },
+              "sandboxKey": { "type": "string" },
+              "humanRequired": { "type": "boolean" },
+              "humanPrompt": { "type": "string" },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "scope": { "type": "string" },
+                    "minimumFor": { "type": "string" },
+                    "description": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "properties": {
+            "cooldownAfterFailureMs": { "type": "integer" },
+            "maxRetriesOnTimeout": { "type": "integer" },
+            "idempotencyKeyRequired": { "type": "boolean" }
+          }
+        },
+        "endpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "preconditions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["type"],
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": ["recentCall", "fieldPresent", "testsPassed"]
+                    },
+                    "path": { "type": "string" },
+                    "withinMs": { "type": "integer" },
+                    "field": { "type": "string" },
+                    "collection": { "type": "string" }
+                  }
+                }
+              },
+              "limits": {
+                "type": "object",
+                "properties": {
+                  "maxAmountUsd": { "type": "number" },
+                  "maxQuantity": { "type": "integer" },
+                  "maxPositionPct": { "type": "number" },
+                  "cooldownAfterFailureMs": { "type": "integer" },
+                  "callsPerMinute": { "type": "integer" }
+                }
+              },
+              "idempotency": {
+                "type": "object",
+                "properties": {
+                  "required": { "type": "boolean" },
+                  "keyHeader": { "type": "string" },
+                  "scope": { "type": "string" }
+                }
+              },
+              "sideEffects": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "reversible": { "type": "boolean" },
+              "compensationPath": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "failures": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "global": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/failureAction"
+          }
+        },
+        "endpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/failureAction"
+            }
+          }
+        }
+      }
+    },
+
+    "humanGates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["field", "operator", "value"],
+                  "properties": {
+                    "field": { "type": "string" },
+                    "operator": {
+                      "type": "string",
+                      "enum": ["gt", "lt", "gte", "lte", "eq"]
+                    },
+                    "value": {},
+                    "reason": { "type": "string" }
+                  }
+                }
+              },
+              "transport": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": ["slack", "teams", "email", "sms", "webhook"]
+                }
+              },
+              "timeoutMs": { "type": "integer" },
+              "onTimeout": {
+                "type": "string",
+                "enum": ["abandon", "proceed", "compensate"]
+              },
+              "approvalPrompt": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+
+    "lifecycle": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["active", "deprecated", "sunset"]
+        },
+        "version": { "type": "string" },
+        "apiVersion": { "type": "string" },
+        "changedFrom": { "type": "string" },
+        "changeDate": { "type": "string", "format": "date" },
+        "changeSummary": { "type": "string" },
+        "breakingChanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": { "type": "string" },
+              "was": { "type": "string" },
+              "now": { "type": "string" },
+              "migrationNote": { "type": "string" }
+            }
+          }
+        },
+        "deprecatedEndpoints": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "since": { "type": "string", "format": "date" },
+              "reason": { "type": "string" },
+              "replacement": { "type": "string" },
+              "sunsetDate": { "type": "string", "format": "date" }
+            }
+          }
+        },
+        "sunsetDate": { "type": ["string", "null"], "format": "date" },
+        "successor": {
+          "type": ["object", "null"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "agentContract": { "type": "string", "format": "uri" },
+            "migrationGuide": { "type": "string", "format": "uri" },
+            "notes": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "feedback": {
+      "type": "object",
+      "required": ["contact"],
+      "additionalProperties": false,
+      "properties": {
+        "contact": { "type": "string" },
+        "report": { "type": "string", "format": "uri" },
+        "pgpKey": { "type": "string", "format": "uri" },
+        "policy": { "type": "string", "format": "uri" },
+        "accepts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "undocumented_error",
+              "contract_mismatch",
+              "missing_compensation",
+              "wrong_behavior",
+              "stale_contract",
+              "auth_problem",
+              "other"
+            ]
+          }
+        },
+        "reportSchema": {
+          "type": "object",
+          "properties": {
+            "agentId": { "type": "string" },
+            "endpoint": { "type": "string" },
+            "observedBehavior": { "type": "string" },
+            "expectedBehavior": { "type": "string" },
+            "statusCode": { "type": "string" },
+            "timestamp": { "type": "string" },
+            "contractVersion": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "tooling": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "collection": {
+          "type": "object",
+          "required": ["url", "purpose"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "purpose": { "type": "string" }
+          }
+        },
+        "testRunner": {
+          "type": "object",
+          "required": ["type", "purpose"],
+          "properties": {
+            "type": { "type": "string", "enum": ["cli", "api", "webhook"] },
+            "install": { "type": "string" },
+            "run": { "type": "string" },
+            "collection": { "type": "string" },
+            "purpose": { "type": "string" }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "required": ["url", "purpose"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "purpose": { "type": "string" }
+          }
+        },
+        "sandbox": {
+          "type": "object",
+          "required": ["url", "purpose"],
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "purpose": { "type": "string" }
+          }
+        }
+      }
+    },
+
+    "memory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suggestPersist": {
+          "type": "array",
+          "description": "Fields the agent should write to its memory store or AGENTS.md for future sessions.",
+          "items": { "type": "string" }
+        }
+      }
+    }
+
+  },
+
+  "$defs": {
+    "failureAction": {
+      "type": "object",
+      "properties": {
+        "meaning": { "type": "string" },
+        "action": {
+          "type": "string",
+          "enum": ["backoff", "retry", "failover", "stop", "humanEscalate", "checkIdempotency"]
+        },
+        "retryAfterHeader": { "type": "boolean" },
+        "retryDelayMs": { "type": "integer" },
+        "maxRetries": { "type": "integer" },
+        "doNotRetry": { "type": "boolean" },
+        "failoverTo": { "type": "string" },
+        "compensate": { "type": "boolean" },
+        "humanEscalate": { "type": "boolean" },
+        "recoveryNote": { "type": "string" }
+      }
+    }
+  }
+}

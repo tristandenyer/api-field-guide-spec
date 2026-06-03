@@ -1,0 +1,119 @@
+# Example: Simple CRUD API
+# Demonstrates minimal viable api-agent.yaml for a basic REST API
+
+apiAgent: "0.1"
+generated: "2026-05-30T00:00:00Z"
+source: "generated:super-prompt"
+canonical: "https://github.com/tristandenyer/api-agent-spec/blob/main/examples/crud-api.api-agent.yaml"
+
+info:
+  title: "Example CRUD API"
+  summary: "Create, read, update, and delete records."
+  sandbox: "https://api.example.com/sandbox"
+  rateLimitDocs: "https://docs.example.com/rate-limits"
+
+refs:
+  openapi: "https://api.example.com/openapi.yaml"
+  docs: "https://docs.example.com"
+  auth: "https://docs.example.com/authentication"
+  status: "https://status.example.com"
+
+model:
+  entities:
+    - name: Record
+      description: "The primary resource. Identified by a UUID."
+      relationships: "Belongs to an Account. Can have many Tags."
+
+  happyPath:
+    description: "Create and retrieve a record."
+    steps:
+      - operation: "POST /records"
+        purpose: "Create a new record."
+        produces: "recordId"
+      - operation: "GET /records/{id}"
+        purpose: "Retrieve the created record."
+        produces: "record object"
+
+  keyInsights:
+    - "DELETE is permanent. There is no soft delete or trash. Confirm before calling."
+    - "PATCH replaces only the fields you send. Omitted fields are unchanged."
+    - "Tags are case-sensitive. 'Active' and 'active' are different tags."
+
+  commonMistakes:
+    - mistake: "Using PUT when you only want to update one field."
+      correction: "Use PATCH to update specific fields. PUT replaces the entire record."
+
+  parameterGotchas:
+    - parameter: "filter"
+      endpoint: "GET /records"
+      warning: "Filter syntax is strict. Spaces inside values must be URL-encoded. Unencoded spaces return a 400 with no helpful message."
+
+auth:
+  schemes:
+    - name: "apiKey"
+      type: "apiKey"
+      setupGuide: "https://docs.example.com/authentication"
+      humanRequired: true
+      humanPrompt: "Please provide your API key from your account settings at example.com/settings/api."
+      humanGateOnSetup: true
+
+constraints:
+  defaults:
+    cooldownAfterFailureMs: 5000
+    maxRetriesOnTimeout: 3
+
+  endpoints:
+    "DELETE /records/{id}":
+      sideEffects:
+        - "Permanently deletes the record and all associated tags"
+      reversible: false
+
+failures:
+  global:
+    "429":
+      meaning: "Rate limit exceeded."
+      action: "backoff"
+      retryAfterHeader: true
+      maxRetries: 3
+    "401":
+      meaning: "API key missing, expired, or invalid."
+      action: "stop"
+      doNotRetry: true
+      recoveryNote: "Ask the human operator to verify the API key in account settings."
+
+humanGates:
+  endpoints:
+    "DELETE /records/{id}":
+      conditions:
+        - field: "confirmed"
+          operator: "eq"
+          value: false
+          reason: "Deletion is permanent. Require explicit human confirmation before proceeding."
+      transport:
+        - slack
+        - email
+      timeoutMs: 120000
+      onTimeout: "abandon"
+      approvalPrompt: "An agent is about to permanently delete record {id}. This cannot be undone. Approve?"
+
+lifecycle:
+  status: "active"
+  version: "1.0.0"
+  apiVersion: "v1"
+  sunsetDate: null
+  successor: null
+
+feedback:
+  contact: "mailto:api-issues@example.com"
+  report: "https://api.example.com/agent-feedback"
+  accepts:
+    - undocumented_error
+    - contract_mismatch
+    - wrong_behavior
+    - stale_contract
+
+memory:
+  suggestPersist:
+    - canonical
+    - lifecycle.version
+    - model.keyInsights
