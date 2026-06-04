@@ -286,6 +286,44 @@
     display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
     color:var(--paper); background:var(--rust); border-radius:2px; padding:.25rem .6rem;
   }
+
+  /* ── PRINT / PDF: use the full page width, drop the reading column ── */
+  @media print{
+    /* full-bleed content: remove the 46rem cap, use the whole printable area */
+    .wrap{max-width:none; padding:0}
+    body{
+      background:#fff !important; background-image:none !important;
+      color:#000; font-size:11pt; line-height:1.45;
+    }
+    /* let the browser print colors faithfully even with bg-graphics off */
+    body,pre,.card,.callout,.stamp,.eyebrow,.status,.dot-rule{
+      -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    }
+    header.hero{padding:0 0 1rem}
+    /* stamp: never gutter-park in print (no gutter); keep it inline top-left */
+    .stamp{
+      position:static !important; transform:rotate(-3deg) !important;
+      display:inline-block; margin:0 0 1rem;
+    }
+    /* code blocks stay dark + readable; allow wrapping so nothing clips off-page */
+    pre{
+      border:1px solid #555; box-shadow:none;
+      white-space:pre-wrap; word-break:break-word;
+    }
+    .card,.callout{box-shadow:none; border:1px solid #999; break-inside:avoid}
+    .grid{gap:.8rem}
+    table{font-size:9.5pt}
+    /* keep headings with the content that follows them */
+    h1,h2,h3{break-after:avoid}
+    section,tr,li{break-inside:avoid}
+    /* expose link targets so a printed copy is still useful */
+    a[href^="http"]::after{
+      content:" (" attr(href) ")"; font-size:8.5pt; color:#555; word-break:break-all;
+    }
+    /* don't print the now-redundant inline-code link tails inside <pre> */
+    pre a[href^="http"]::after{content:""}
+    .skip-link{display:none}
+  }
 </style>
 </head>
 <body>
