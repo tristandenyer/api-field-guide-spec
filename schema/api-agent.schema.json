@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/tristandenyer/api-agent-spec/blob/main/schema/api-agent.schema.json",
+  "$id": "https://github.com/tristandenyer/api-field-guide-spec/blob/main/schema/api-agent.schema.json",
   "title": "api-agent.yaml",
   "description": "JSON Schema for the api-agent.yaml spec v0.2",
   "type": "object",

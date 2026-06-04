@@ -4,7 +4,7 @@
 apiAgent: "0.1"
 generated: "2026-05-30T00:00:00Z"
 source: "generated:super-prompt"
-canonical: "https://github.com/tristandenyer/api-agent-spec/blob/main/examples/crud-api.api-agent.yaml"
+canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/crud-api.api-agent.yaml"
 
 info:
   title: "Example CRUD API"

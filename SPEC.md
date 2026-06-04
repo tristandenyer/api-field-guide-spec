@@ -2,7 +2,7 @@
 
 **Status:** Draft RFC — open for public comment
 **Proposed by:** Tristan Denyer — AI Engineer World's Fair 2026
-**Repository:** https://github.com/tristandenyer/api-agent-spec
+**Repository:** https://github.com/tristandenyer/api-field-guide-spec
 **License:** Apache 2.0
 **Last updated:** June 2, 2026
 

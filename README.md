@@ -70,7 +70,7 @@ examples/
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request.
 
-Open questions for the community live in [GitHub Discussions](https://github.com/tristandenyer/api-agent-spec/discussions).
+Open questions for the community live in [GitHub Discussions](https://github.com/tristandenyer/api-field-guide-spec/discussions).
 
 ## License
 

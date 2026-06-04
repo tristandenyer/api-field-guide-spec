@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Primary SEO -->
+<title>The API Field Guide (api-agent.yaml) — an operational contract for agent-operated APIs</title>
+<meta name="description" content="api-agent.yaml is a draft RFC: a machine-readable operational contract that tells an AI agent how to authenticate, what to call, which errors are retryable, when to escalate to a human, and what changed. A companion to OpenAPI, Arazzo, MCP, and auth.md.">
+<meta name="keywords" content="api-agent.yaml, API Field Guide, agent-operated APIs, AI agents, agentic API, operational contract, OpenAPI, Arazzo, MCP, Model Context Protocol, auth.md, agent authentication, OAuth scopes, idempotency, human-in-the-loop, API lifecycle, RFC, agent tooling, LLM agents, autonomous agents">
+<meta name="author" content="Tristan Denyer">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://tristandenyer.github.io/api-field-guide-spec/">
+<meta name="theme-color" content="#823c1b">
+<meta name="color-scheme" content="light">
+
+<!-- Open Graph (LinkedIn, Slack, Discord, Facebook) -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="The API Field Guide">
+<meta property="og:title" content="The API Field Guide (api-agent.yaml) — an operational contract for agent-operated APIs">
+<meta property="og:description" content="A draft RFC: the machine-readable layer that tells an AI agent how to safely operate an API it has never seen before. Composes with OpenAPI, Arazzo, MCP, and auth.md.">
+<meta property="og:url" content="https://tristandenyer.github.io/api-field-guide-spec/">
+<meta property="og:image" content="https://tristandenyer.github.io/api-field-guide-spec/og.png">
+<meta property="og:image:alt" content="The API Field Guide — a field manual cover for api-agent.yaml">
+<meta property="og:locale" content="en_US">
+
+<!-- Twitter / X card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The API Field Guide (api-agent.yaml)">
+<meta name="twitter:description" content="The machine-readable operational contract that tells an AI agent how to safely operate an API it has never seen before. Draft RFC, open for comment.">
+<meta name="twitter:image" content="https://tristandenyer.github.io/api-field-guide-spec/og.png">
+<meta name="twitter:image:alt" content="The API Field Guide — a field manual cover for api-agent.yaml">
+
+<!-- Inline SVG favicon (kraft 'AF' field-guide mark; no external file) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23d9cdb4'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23823c1b' stroke-width='2'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%232b2418'%3EAF%3C/text%3E%3C/svg%3E">
+
+<!-- Structured data: TechArticle describing the RFC -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "The API Field Guide (api-agent.yaml): an operational contract for agent-operated APIs",
+  "name": "The API Field Guide",
+  "alternativeHeadline": "api-agent.yaml — the machine-readable operational contract for AI agents",
+  "description": "A draft RFC defining api-agent.yaml, a machine-readable file an API publishes so an AI agent can safely operate it: authentication and scopes, preconditions, retryable failures, human-approval gates, compensation, lifecycle and deprecation, and a feedback channel. Composes with OpenAPI, Arazzo, MCP, and auth.md.",
+  "inLanguage": "en",
+  "url": "https://tristandenyer.github.io/api-field-guide-spec/",
+  "image": "https://tristandenyer.github.io/api-field-guide-spec/og.png",
+  "author": {
+    "@type": "Person",
+    "name": "Tristan Denyer",
+    "url": "https://github.com/tristandenyer"
+  },
+  "publisher": {
+    "@type": "Person",
+    "name": "Tristan Denyer"
+  },
+  "datePublished": "2026-05-30",
+  "dateModified": "2026-06-03",
+  "version": "0.2",
+  "keywords": "api-agent.yaml, agent-operated APIs, AI agents, operational contract, OpenAPI, Arazzo, MCP, auth.md, agent authentication, human-in-the-loop, API lifecycle, RFC",
+  "about": [
+    { "@type": "Thing", "name": "AI agents" },
+    { "@type": "Thing", "name": "Agent-operated APIs" },
+    { "@type": "Thing", "name": "API operational contract" },
+    { "@type": "Thing", "name": "OpenAPI" },
+    { "@type": "Thing", "name": "Model Context Protocol" }
+  ],
+  "audience": {
+    "@type": "Audience",
+    "audienceType": "Software engineers, API developers, and AI agent developers"
+  },
+  "license": "https://www.apache.org/licenses/LICENSE-2.0",
+  "isBasedOn": "https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://tristandenyer.github.io/api-field-guide-spec/"
+  }
+}
+</script>
+
+<style>
+  /* ───────────────────────────────────────────────
+     THE API FIELD GUIDE — kraft field-manual styling
+     Single file. System fonts. No external assets.
+     ─────────────────────────────────────────────── */
+  :root{
+    --paper:#d9cdb4;          /* kraft cover stock        */
+    --paper-2:#e3d9c4;        /* lighter inset card stock */
+    --paper-3:#efe7d6;        /* lightest, code labels    */
+    --ink:#2b2418;            /* brown-black field ink    */
+    --ink-soft:#554a37;       /* faded ink / captions (WCAG AA on kraft) */
+    --olive:#49562f;          /* olive accent / stamps (WCAG AA)         */
+    --rust:#823c1b;           /* rust red, sparing (WCAG AA on kraft)    */
+    --line:#b3a384;           /* hairline rule            */
+    --line-dark:#8c7a59;      /* heavier rule             */
+    --code-bg:#23201a;        /* dark field-notebook ink  */
+    --code-ink:#e8dcc2;
+    --max:46rem;
+  }
+  *{box-sizing:border-box}
+  /* text selection — light rust tint instead of browser blue */
+  ::selection{background:rgba(130,60,27,.22); color:var(--ink)}
+  ::-moz-selection{background:rgba(130,60,27,.22); color:var(--ink)}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    background-color:var(--paper);
+    /* subtle paper grain — pure CSS, very faint */
+    background-image:
+      radial-gradient(circle at 20% 15%, rgba(120,100,60,.05) 0 1px, transparent 1px),
+      radial-gradient(circle at 70% 60%, rgba(120,100,60,.04) 0 1px, transparent 1px),
+      radial-gradient(circle at 40% 85%, rgba(90,70,40,.04) 0 1px, transparent 1px),
+      linear-gradient(180deg, rgba(255,250,240,.18), rgba(120,100,70,.06));
+    background-size:7px 7px, 11px 11px, 9px 9px, 100% 100%;
+    font:17px/1.62 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--max); margin:0 auto; padding:0 1.5rem}
+
+  /* a11y: skip link, hidden until keyboard-focused */
+  .skip-link{
+    position:absolute; left:.5rem; top:-3rem; z-index:10;
+    background:var(--ink); color:var(--paper); padding:.5rem .9rem;
+    border-radius:3px; font-family:ui-monospace,Menlo,monospace; font-size:.85rem;
+    text-decoration:none; transition:top .15s ease;
+  }
+  .skip-link:focus{top:.5rem}
+  /* a11y: visible keyboard focus ring on all interactive elements */
+  a:focus-visible{outline:3px solid var(--rust); outline-offset:2px; border-radius:2px}
+  /* respect reduced-motion preferences */
+  @media(prefers-reduced-motion:reduce){*{transition:none !important}}
+
+  /* ── monospace utility for all the "stamped" / label bits ── */
+  .mono,.eyebrow,.card h3,th,td:first-child,.status,.foot-no,pre,code.inline{
+    font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
+  }
+
+  /* ── HERO — the cover ── */
+  header.hero{
+    position:relative;
+    padding:3rem 0 2.4rem;
+    margin-bottom:.5rem;
+  }
+  /* dotted field-guide rule — a row of ink dots, like an index leader */
+  .dot-rule{
+    height:5px; margin:0;
+    background-image:radial-gradient(var(--line-dark) 1.6px, transparent 1.7px);
+    background-size:11px 5px; background-position:0 center; background-repeat:repeat-x;
+    opacity:.85;
+  }
+  main + .dot-rule{margin-top:2.4rem}
+  .cover-meta{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    font-family:ui-monospace,Menlo,monospace; font-size:.7rem; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink-soft); margin-bottom:2rem;
+    border-bottom:1px solid var(--line); padding-bottom:.6rem;
+  }
+  .eyebrow{
+    display:inline-block; font-size:.7rem; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--paper); font-weight:700; background:var(--olive);
+    padding:.3rem .7rem; margin-bottom:1.2rem;
+    border:1px solid rgba(0,0,0,.15);
+  }
+  h1{
+    font-size:3rem; line-height:1.02; margin:0 0 .5rem; letter-spacing:-.015em;
+    font-weight:800;
+  }
+  .tagline{font-size:1.2rem; line-height:1.45; color:var(--ink-soft); margin:0 0 1.7rem; max-width:33rem; font-style:italic}
+  /* hero file = full-width code block, the headline artifact */
+  .hero-file{margin:0; font-size:1.05rem; line-height:1.5}
+  .hero-file .k{color:#e3b07a; font-weight:700; font-size:1.18rem; letter-spacing:.02em}
+  /* worn ink stamp on the cover */
+  .stamp{
+    border:3px solid var(--rust); color:var(--rust);
+    font-family:ui-monospace,Menlo,monospace; font-weight:700;
+    font-size:.84rem; letter-spacing:.14em; text-transform:uppercase;
+    padding:.6rem .8rem; text-align:center; line-height:1.35;
+    opacity:.74; border-radius:3px; mix-blend-mode:multiply;
+  }
+  .stamp small{display:block; font-size:.66rem; letter-spacing:.1em; font-weight:400}
+  /* default (narrow / mobile): stamp sits inline at the very top,
+     above all hero content */
+  .stamp{
+    display:inline-block; margin-bottom:1.4rem;
+    transform:rotate(-3deg); transform-origin:left center;
+  }
+  /* wide: park the stamp in the empty left gutter beside the hero.
+     Only engages once the gutter is wide enough to hold it. */
+  @media(min-width:1200px){
+    header.hero .wrap{position:relative}
+    .stamp{
+      position:absolute; top:5.2rem; right:calc(100% + 1.75rem); margin:0;
+      transform:rotate(-9deg); transform-origin:top right;
+      white-space:nowrap;
+    }
+  }
+
+  /* ── headings & sections ── */
+  h2{
+    font-size:1.45rem; letter-spacing:-.01em; margin:3rem 0 .5rem; font-weight:800;
+    display:flex; align-items:baseline; gap:.65rem;
+  }
+  h2::before{
+    content:attr(data-no); font-family:ui-monospace,Menlo,monospace;
+    font-size:1.15rem; font-weight:700; color:var(--olive);
+    letter-spacing:.05em;
+    padding-bottom:.1rem; border-bottom:2px solid var(--olive);
+  }
+  p{margin:.7rem 0}
+  .lead{font-size:1.08rem; color:var(--ink)}
+  a{color:var(--rust); text-decoration:none; border-bottom:1px solid rgba(130,60,27,.45)}
+  a:hover{border-bottom-color:var(--rust)}
+  .muted{color:var(--ink-soft)}
+  section{padding:.3rem 0}
+
+  /* ── two-up cards = inset specimen boxes ── */
+  .grid{display:grid; gap:1.1rem; grid-template-columns:1fr 1fr; margin:1.3rem 0}
+  @media(max-width:620px){.grid{grid-template-columns:1fr}}
+  .card{
+    background:var(--paper-2); border:1px solid var(--line-dark); border-radius:3px;
+    padding:1.1rem 1.25rem; box-shadow:2px 2px 0 rgba(140,122,89,.45);
+  }
+  .card h3{
+    margin:0 0 .55rem; font-size:.72rem; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--olive); font-weight:700; padding-bottom:.4rem; border-bottom:1px solid var(--line);
+  }
+  .card p{margin:.3rem 0; font-size:.97rem; color:var(--ink)}
+
+  /* ── numbered layers = field-guide index entries ── */
+  .layers{list-style:none; padding:0; margin:1.2rem 0; counter-reset:layer}
+  .layers li{
+    position:relative; padding:.9rem 0 .9rem 2.6rem;
+    border-bottom:1px dotted var(--line-dark);
+  }
+  .layers li:first-child{border-top:1px dotted var(--line-dark)}
+  .layers li::before{
+    counter-increment:layer; content:counter(layer);
+    position:absolute; left:0; top:1rem;
+    font-family:ui-monospace,Menlo,monospace; font-weight:700; font-size:.82rem;
+    color:var(--olive); letter-spacing:.04em;
+  }
+  .layers b{display:block; font-size:1.04rem}
+  .layers span{color:var(--ink-soft); font-size:.96rem}
+
+  /* ── code = field notebook page ── */
+  pre{
+    background:var(--code-bg); color:var(--code-ink); border-radius:3px;
+    padding:1.15rem 1.25rem; overflow-x:auto; font-size:.84rem; line-height:1.6;
+    margin:1.2rem 0; border:1px solid #000; box-shadow:2px 2px 0 rgba(140,122,89,.4);
+  }
+  pre .k{color:#bcd07f} pre .s{color:#e3b07a} pre .c{color:#8f8467; font-style:italic}
+  code.inline{
+    font-size:.86em; background:var(--paper-3); padding:.08rem .35rem;
+    border-radius:2px; border:1px solid var(--line); color:var(--ink);
+  }
+
+  /* ── relationship table = catalog ── */
+  table{width:100%; border-collapse:collapse; margin:1.3rem 0; font-size:.94rem}
+  th,td{text-align:left; padding:.7rem .65rem; border-bottom:1px solid var(--line); vertical-align:top}
+  thead th{border-bottom:2px solid var(--line-dark)}
+  th{font-size:.68rem; text-transform:uppercase; letter-spacing:.1em; color:var(--ink-soft)}
+  td:first-child{font-size:.85rem; white-space:nowrap; color:var(--rust); font-weight:700}
+  tbody tr:nth-child(even){background:rgba(179,163,132,.16)}
+
+  /* ── callout = margin note / field tip ── */
+  .callout{
+    background:var(--paper-3); border:1px solid var(--line-dark); border-left:4px solid var(--olive);
+    border-radius:0 3px 3px 0; padding:1rem 1.2rem; margin:1.6rem 0; font-size:1.03rem;
+    box-shadow:2px 2px 0 rgba(140,122,89,.35); position:relative;
+  }
+  .callout::before{
+    content:"FIELD NOTE"; position:absolute; top:-.62rem; left:1rem;
+    font-family:ui-monospace,Menlo,monospace; font-size:.58rem; letter-spacing:.16em;
+    background:var(--olive); color:var(--paper); padding:.15rem .5rem; border-radius:2px;
+  }
+
+  /* ── footer = colophon ── */
+  footer{
+    margin-top:3.2rem; padding:2.2rem 0 3.5rem;
+    color:var(--ink-soft); font-size:.92rem;
+  }
+  footer a{color:var(--rust)}
+  .foot-no{font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft)}
+  .status{
+    display:inline-block; font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--paper); background:var(--rust); border-radius:2px; padding:.25rem .6rem;
+  }
+</style>
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="stamp" aria-label="Status: draft RFC, open for comment">Draft RFC<small aria-hidden="true">open for comment</small></span>
+    <div class="cover-meta">
+      <span>Field Manual · Agent Operations</span>
+      <span>June 2026</span>
+    </div>
+    <div><span class="eyebrow">Edition v0.2</span></div>
+    <h1>The API Field Guide</h1>
+    <p class="tagline">A pocket reference for the field (if your agent had pockets). It shows an AI agent how to work an API it has never seen before, safely and to completion.</p>
+<pre class="hero-file"><span class="c"># the artifact, published at the API's /.well-known location</span>
+<span class="k">api-agent.yaml</span></pre>
+  </div>
+</header>
+
+<div class="dot-rule" role="presentation" aria-hidden="true"></div>
+
+<main class="wrap" id="main">
+
+  <section aria-label="Why an operational contract is needed">
+    <p class="lead">OpenAPI tells an agent <em>what</em> an API is. It was never meant to carry what engineers learned the hard way: the rules behind the call sequence, what a successful response actually means in this domain, which failures are safe to retry, when to stop and ask a human, and what to do when the API changes or shuts down.</p>
+    <p>That knowledge lives scattered across specs, SDK behavior, runbooks, incident retros, support tickets, and people's heads. <code class="inline">api-agent.yaml</code> is a structured, machine-readable file the API author publishes to pass it on.</p>
+    <div class="callout">
+      Think of it as the <strong>Ocean's Eleven briefing</strong> for your agent. Before anyone touched the vault, they knew the layout, the guards, the alarms, and the way out.
+    </div>
+  </section>
+
+  <section aria-labelledby="sec-gap">
+    <h2 id="sec-gap" data-no="01">The gap</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>What agents can lean on today</h3>
+        <p><strong>OpenAPI / GraphQL / gRPC</strong>: the interface shape, meaning what operations and data exist.</p>
+        <p><strong>Arazzo</strong>: designed workflows.</p>
+        <p><strong>MCP</strong>: tools exposed to agents.</p>
+        <p><strong>auth.md</strong>: how an agent registers and authenticates.</p>
+      </div>
+      <div class="card">
+        <h3>What's still missing</h3>
+        <p>What must happen <em>before</em> a risky call?</p>
+        <p>Which errors are retryable? Which need a human?</p>
+        <p>How does an agent recover from partial failure?</p>
+        <p>What changed since last time, and what replaced a dead endpoint?</p>
+      </div>
+    </div>
+    <p>That missing layer is the <strong>operational contract</strong>, and it has no standard home today. The API Field Guide gives it one.</p>
+  </section>
+
+  <section aria-labelledby="sec-what">
+    <h2 id="sec-what" data-no="02">What it is</h2>
+    <p>A companion file published alongside <code class="inline">openapi.yaml</code>. It <strong>does not replace</strong> OpenAPI, Arazzo, auth.md, or anything else. Instead it points to them through a <code class="inline">refs</code> block and adds the layer none of them cover. You can write it by hand, or generate most of it from tooling your team already uses.</p>
+
+    <p class="lead">The API Field Guide tells your agent:</p>
+    <ul class="layers">
+      <li><b>What to know</b><span>Conceptual model, key insights, auth guidance, what the docs leave out.</span></li>
+      <li><b>What to do</b><span>Per-endpoint preconditions, scopes, compensation paths, human-approval thresholds.</span></li>
+      <li><b>What changed</b><span>Version diffs, deprecation forwarding, sunset notices that point to a successor.</span></li>
+      <li><b>What to say</b><span>A feedback channel, modeled on security.txt, so agents report problems back to the owner.</span></li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="sec-glance">
+    <h2 id="sec-glance" data-no="03">A glance at the file</h2>
+    <p class="muted">Trimmed for readability. The full schema is in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec</a>.</p>
+<pre><span class="c"># served from /.well-known/api-agent.yaml</span>
+<span class="k">apiAgent:</span> <span class="s">"0.2"</span>
+<span class="k">refs:</span>
+  <span class="k">openapi:</span> <span class="s">https://api.example.com/openapi.yaml</span>
+  <span class="k">authMd:</span>  <span class="s">https://api.example.com/.well-known/auth.md</span>
+
+<span class="k">auth:</span>
+  <span class="k">protocol:</span> <span class="s">auth.md</span>             <span class="c"># registration lives in auth.md</span>
+  <span class="k">operationScopes:</span>             <span class="c"># scopes bound per operation</span>
+    <span class="s">"POST /orders"</span>: [<span class="s">orders:write</span>]
+
+<span class="k">preconditions:</span>
+  <span class="k">POST /orders:</span>
+    <span class="k">requires:</span> [<span class="s">"A successful preview less than 5 minutes old"</span>]
+
+<span class="k">humanGates:</span>
+  <span class="k">POST /orders/{id}/confirm:</span>
+    <span class="k">requiredWhen:</span> [<span class="s">"amountUsd &gt; 50"</span>]
+
+<span class="k">failures:</span>
+  <span class="k">429:</span> { <span class="k">retryable:</span> <span class="s">true</span>,  <span class="k">action:</span> <span class="s">"Back off using Retry-After."</span> }
+  <span class="k">403:</span> { <span class="k">retryable:</span> <span class="s">false</span>, <span class="k">action:</span> <span class="s">"Request scope via auth.md or ask the human."</span> }
+
+<span class="k">lifecycle:</span>
+  <span class="k">changeSummary:</span> <span class="s">"Preview is now required before confirmation."</span>
+  <span class="k">deprecated:</span> [{ <span class="k">endpoint:</span> <span class="s">POST /legacy-orders</span>, <span class="k">successor:</span> <span class="s">POST /orders</span> }]
+
+<span class="k">feedback:</span>
+  <span class="k">report:</span> <span class="s">https://api.example.com/agent-feedback</span></pre>
+  </section>
+
+  <section aria-labelledby="sec-fits">
+    <h2 id="sec-fits" data-no="04">How it fits with what exists</h2>
+    <p>The Field Guide is additive by design. Every section references a source of truth rather than duplicating it.</p>
+    <table>
+      <thead><tr><th>Spec</th><th>Covers</th><th>The Field Guide adds</th></tr></thead>
+      <tbody>
+        <tr><td>OpenAPI</td><td>Endpoint shapes, schemas, security schemes</td><td>Operational wisdom, failure taxonomy, human gates, lifecycle</td></tr>
+        <tr><td>Arazzo</td><td>Designed workflow sequences</td><td>Failures you discovered in production, not just the ones you planned for</td></tr>
+        <tr><td>auth.md</td><td>How an agent registers &amp; gets credentials</td><td>How a credentialed agent operates safely, with scopes per operation and auth-failure recovery</td></tr>
+        <tr><td>MCP</td><td>Tool advertisement to agents</td><td>The API-side contract, from API to agent</td></tr>
+        <tr><td>security.txt</td><td>Vulnerability disclosure</td><td>A runtime channel for reporting operational contract failures</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="sec-find">
+    <h2 id="sec-find" data-no="05">How an agent finds it</h2>
+    <p>An agent that knows only the domain looks first at a predictable location, following the same convention as <code class="inline">security.txt</code>:</p>
+    <pre><span class="s">https://api.example.com/.well-known/api-agent.yaml</span></pre>
+    <p>APIs serving multiple live versions may also publish one next to a versioned surface (<code class="inline">/v2/api-agent.yaml</code>). A <code class="inline">canonical</code> address inside the file points to a git-committed copy that survives deployment changes, deprecation, and full shutdown, so the path to a successor API outlives the live endpoint.</p>
+  </section>
+
+  <section aria-labelledby="sec-why">
+    <h2 id="sec-why" data-no="06">Why it matters</h2>
+    <p class="lead">The future isn't a smarter agent guessing its way through a passive API. It's an API that briefs the agent up front: how to authenticate and what to call, what not to do, how to recover, and when to escalate. It says what changed since last time, and it gives the agent a way to report back when reality doesn't match the contract.</p>
+    <div class="grid" style="margin-top:1.4rem">
+      <div class="card"><h3>OpenAPI</h3><p>helps agents <strong>call</strong> an API.</p></div>
+      <div class="card"><h3>auth.md</h3><p>helps agents <strong>get access</strong>.</p></div>
+    </div>
+    <div class="callout" style="margin-top:1rem">The API Field Guide helps agents <strong>finish the job safely, and successfully.</strong></div>
+  </section>
+
+</main>
+
+<div class="dot-rule" role="presentation" aria-hidden="true"></div>
+
+<footer>
+  <div class="wrap">
+    <p><span class="status">Draft RFC v0.2 · open for public comment</span></p>
+    <p>Proposed by Tristan Denyer as a companion project for a CFP submission for AI Engineer World's Fair 2026. The community is invited to review, challenge, and improve it.</p>
+    <p>
+      <a href="SPEC.md">Read the full spec</a> ·
+      <a href="README.md">README</a> ·
+      <a href="examples/orders-api.api-agent.yaml">Example file</a> ·
+      <a href="https://github.com/tristandenyer/api-field-guide-spec">GitHub</a>
+    </p>
+    <p class="foot-no">The API Field Guide · Field Manual No. 001 · Apache 2.0</p>
+  </div>
+</footer>
+
+</body>
+</html>
