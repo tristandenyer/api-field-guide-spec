@@ -8,9 +8,9 @@ June 2026: This spawned from drafting through a CFP submission I was working on 
 
 ## The problem
 
-OpenAPI tells agents what an API is. Nothing passes on what engineers learned the hard way: the rules behind the call sequence, what a successful response actually means in this domain, when to stop and ask a human, and what to do when the API changes or shuts down.
+OpenAPI tells agents what an API is. Nothing passes on what engineers learned the hard way: the rules behind the call sequence, what a successful response actually means in this domain, how to authenticate, when to stop and ask a human, and what to do when the API changes or shuts down.
 
-APIs were not designed to teach and lend context to the machines that call them. `api-agent.yaml` is how they do that.
+APIs were not designed to teach and lend context to the machines that call them. `api-agent.yaml` is how they do that, with the goal that an agnet can reason to a 200 (sometimes with a human-in-the-loop.
 
 ## What it is
 
