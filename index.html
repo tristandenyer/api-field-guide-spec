@@ -325,6 +325,11 @@
     font-family:ui-monospace,Menlo,monospace; font-size:.6rem; letter-spacing:.13em;
     text-transform:uppercase; color:var(--ink-soft); display:block; margin-top:.55rem;
   }
+  .fg-spec-link{
+    display:block; margin-top:.75rem; padding-top:.6rem; border-top:1px solid var(--line);
+    font-family:ui-monospace,Menlo,monospace; font-size:.66rem; letter-spacing:.1em;
+    text-transform:uppercase;
+  }
 
   /* ── PRINT / PDF: use the full page width, drop the reading column ── */
   @media print{
@@ -601,13 +606,30 @@
     sandbox:{p:"tooling.sandbox",t:"Somewhere safe to practice",a:"A sandbox accepts the same calls without real side effects. Try the integration there before touching production.",w:"The purpose field matters as much as the URL. An agent needs to know when and why to use a connection, not merely that it exists."},
     memory:{p:"memory.suggestPersist",t:"What to write down for next time",a:"Persist the canonical address, the version you read, and the key insights to your memory store or AGENTS.md.",w:"Sessions end; the API relationship does not. Memory hints make the second visit cheaper than the first."}
   };
+  var GH={
+    apiAgent:"file-structure", canonical:"file-structure",
+    refs:"refs--pointers-to-existing-sources-of-truth",
+    keyInsights:"model--conceptual-understanding", consistency:"model--conceptual-understanding", pagination:"model--conceptual-understanding",
+    protocol:"auth--authentication-guidance-and-human-gates", operationScopes:"auth--authentication-guidance-and-human-gates",
+    preconditions:"constraints--per-endpoint-behavioral-rules", reversible:"constraints--per-endpoint-behavioral-rules",
+    sensitivity:"constraints--per-endpoint-behavioral-rules", async:"constraints--per-endpoint-behavioral-rules",
+    humanGates:"humangates--approval-thresholds-and-escalation",
+    ftimeout:"failures--error-taxonomy-and-recovery-actions", f429:"failures--error-taxonomy-and-recovery-actions",
+    f402:"failures--error-taxonomy-and-recovery-actions", foverride:"failures--error-taxonomy-and-recovery-actions",
+    lifecycle:"lifecycle--versioning-deprecation-and-sunset", successor:"lifecycle--versioning-deprecation-and-sunset",
+    feedback:"feedback--agent-to-owner-reporting-channel",
+    sandbox:"tooling--sidechannel-connections-for-reasoning-and-enrichment",
+    memory:"memory--fields-the-agent-should-persist-across-sessions"
+  };
+  var SPEC="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md#";
   var detail=document.getElementById("fg-detail");
   var lines=document.querySelectorAll(".fg-line");
   function render(key){
     var d=FG[key]; if(!d||!detail) return;
     detail.innerHTML='<span class="fg-kicker">'+d.p+'</span><h3>'+d.t+'</h3>'+
       '<span class="fg-label">Tells the agent</span><p>'+d.a+'</p>'+
-      '<span class="fg-label">Why it exists</span><p>'+d.w+'</p>';
+      '<span class="fg-label">Why it exists</span><p>'+d.w+'</p>'+
+      (GH[key] ? '<a class="fg-spec-link" href="'+SPEC+GH[key]+'">View this section in the spec &rarr;</a>' : '');
   }
   function select(btn){
     lines.forEach(function(b){b.setAttribute("aria-selected", b===btn ? "true" : "false");});
