@@ -297,7 +297,11 @@
       width:min(72rem, calc(100vw - 3rem)); margin-left:50%; transform:translateX(-50%);
     }
     .fg-detail{position:sticky; top:1rem}
-    .fg-scrim,.fg-detail-handle,.fg-detail-close{display:none}
+    .fg-scrim,.fg-detail-handle,.fg-detail-close,.fg-mobile-hint{display:none}
+  }
+  .fg-mobile-hint{
+    margin:0 0 .6rem; font-family:ui-monospace,Menlo,monospace; font-size:.72rem;
+    letter-spacing:.04em; color:var(--ink-soft); font-style:italic;
   }
   .fg-code{margin:0}
   .fg-line{
@@ -409,7 +413,7 @@
     /* don't print the now-redundant inline-code link tails inside <pre> */
     pre a[href^="http"]::after{content:""}
     .skip-link{display:none}
-    .fg-detail,.fg-scrim{display:none}
+    .fg-detail,.fg-scrim,.fg-mobile-hint{display:none}
     .fg-line{border-left:none}
     .fg-explore{display:block; width:auto; margin-left:0; transform:none}
   }
@@ -486,6 +490,7 @@
     <h2 id="sec-glance" data-no="03">A glance at the file</h2>
     <p class="muted">Every line below is clickable. The field note beside the file explains what each line tells an agent and why it exists, which mirrors the spec's own philosophy: <em>context arrives when the agent needs it, rather than all at once.</em> Full schema in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec</a>.</p>
     <div class="fg-explore">
+      <p class="fg-mobile-hint">Mobile users, tap a line to see its purpose.</p>
 <pre class="fg-code"><span class="fg-dim c"># served from /.well-known/api-agent.yaml (click any line)</span>
 <button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.3"</span></button>
 <button type="button" class="fg-line" data-fg="canonical"><span class="k">canonical:</span> <span class="s">https://github.com/example/api-contracts/api-agent.yaml</span></button>
