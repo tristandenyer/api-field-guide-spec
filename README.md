@@ -1,5 +1,7 @@
 # api-agent.yaml
 
+![The API Field Guide](og.jpg)
+
 **[View the interactive one-pager →](https://tristandenyer.github.io/api-field-guide-spec/)**
 
 **A companion spec for OpenAPI that gives AI agents everything they need to work with an API they have never seen before.** The principal idea is that you point your AI agent at an API and the API Field Guide gives it the broader context for the agent to reason through to success, even with auth and human-in-the-loop requirements. In movie terms: think of it as the Ocean's Eleven briefing for your agent. Before anyone touched the vault, they knew the layout, the guards, the alarms, and the way out.
