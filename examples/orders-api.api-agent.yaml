@@ -156,6 +156,11 @@ failures:
       action: "retry"
       retryDelayMs: 5000
       maxRetries: 2
+    "402":
+      meaning: "Payment required for this call (x402)."
+      action: "humanEscalate"
+      doNotRetry: true
+      recoveryNote: "This API meters some calls via x402. Do not pay without an approved budget or a valid payment mandate; escalate to the human with the quoted price."
     "403":
       meaning: "Insufficient scope for this operation."
       action: "humanEscalate"

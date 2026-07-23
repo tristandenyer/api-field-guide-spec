@@ -184,9 +184,9 @@
         },
         "operationScopes": {
           "type": "object",
-          "description": "Maps an operation ('METHOD /path') to the OAuth scopes it requires. Keys MUST include the method.",
+          "description": "Maps an operation to the OAuth scopes it requires. HTTP keys MUST include the method ('METHOD /path'); non-HTTP surfaces use the protocol-native operation name.",
           "propertyNames": {
-            "pattern": "^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) /"
+            "pattern": "^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) /|^[A-Za-z]"
           },
           "additionalProperties": {
             "type": "array",
@@ -259,9 +259,9 @@
         },
         "endpoints": {
           "type": "object",
-          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "description": "Keyed by 'METHOD /path' (canonical for HTTP), bare '/path' (all methods), or a protocol-native operation name (operationId, gRPC 'pkg.Service/Method', GraphQL 'mutation name').",
           "propertyNames": {
-            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/|^[A-Za-z]"
           },
           "additionalProperties": {
             "type": "object",
@@ -355,9 +355,9 @@
         },
         "endpoints": {
           "type": "object",
-          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "description": "Keyed by 'METHOD /path' (canonical for HTTP), bare '/path' (all methods), or a protocol-native operation name (operationId, gRPC 'pkg.Service/Method', GraphQL 'mutation name').",
           "propertyNames": {
-            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/|^[A-Za-z]"
           },
           "additionalProperties": {
             "type": "object",
@@ -375,9 +375,9 @@
       "properties": {
         "endpoints": {
           "type": "object",
-          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "description": "Keyed by 'METHOD /path' (canonical for HTTP), bare '/path' (all methods), or a protocol-native operation name (operationId, gRPC 'pkg.Service/Method', GraphQL 'mutation name').",
           "propertyNames": {
-            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/|^[A-Za-z]"
           },
           "additionalProperties": {
             "type": "object",

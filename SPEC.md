@@ -32,6 +32,8 @@ APIs were not designed to teach and lend context to the machines that call them.
 
 **6. Human-in-the-loop aware.** The spec explicitly declares when agents must pause and involve a human — for auth setup, for approval thresholds, for ambiguous situations.
 
+**7. Sparse by default, cheap to read.** Every section is optional. A file with only `info`, `refs`, and three `keyInsights` is a complete, valid, useful field guide — most APIs need a fraction of the schema, and a 25%-filled file is the expected norm, not a deficient one. Publishers SHOULD keep the well-known file lean (a typical file is 300–1,500 tokens — less than one failed call-and-retry cycle costs an agent). Agents SHOULD read selectively: load the sections relevant to the operation at hand, not the whole file into every prompt.
+
 ---
 
 ## Built in Four Layers
@@ -57,12 +59,31 @@ The spec is organized around four questions any agent needs answered before and 
 | **auth.md** | How an agent registers and obtains credentials | How a credentialed agent should *operate* safely — which scopes each operation needs, when an auth failure is recoverable, when to escalate to a human. Referenced via `refs.authMd` and bound to operations via `auth.protocol` and `auth.operationScopes`, not replaced |
 | **RFC 9728 OAuth Protected Resource Metadata** | Machine-readable metadata about an OAuth-protected resource server | A pointer to it via `refs.protectedResourceMetadata`, then per-operation scope binding agents can act on directly |
 | **x-agent-trust** | Agent identity verification at the API boundary | Behavioral expectations after identity is established |
-| **MCP server-card** | Tool advertisement from tool to agent | API-side contract from API to agent |
+| **MCP server-card** | Tool advertisement from tool to agent | API-side contract from API to agent. Also a generation input: an `api-agent.yaml` is the enrichment source that makes generated MCP servers good — tool descriptions from `model`, error handling from `failures`, approval flows from `humanGates` |
 | **security.txt (RFC 9116)** | Vulnerability disclosure contact info | Runtime failure reporting channel (the feedback layer) |
+| **AP2 (Agent Payments Protocol)** | Cryptographically signed mandates proving a human authorized an agent's purchase | `humanGates` declares *when* approval is needed; AP2 is *how* that approval can be proven for payment operations. A gate on a payment operation MAY be satisfied by a valid AP2 mandate |
+| **x402** | HTTP 402 per-request payment for APIs and agent services | The failure taxonomy tells an agent what a `402` means on this API and whether to pay, escalate to a human, or stop |
 | **RFC 9727 api-catalog** | Machine-readable index of APIs at a domain | Proposes `agent-contract` link relation to point to each API version's `api-agent.yaml` |
 | **agents.json (Wildcard)** | Flows and links over OpenAPI so agents can execute multi-call sequences | Operational judgment rather than execution: production-derived failure taxonomy, human gates, lifecycle and sunset forwarding, feedback channel. Where both exist they compose — agents.json describes how to run the calls; this file describes when not to, and what to do when they fail |
 | **ai-agent.json (Aiia)** | Agent-side identity manifest at `/.well-known/ai-agent.json` | Nothing — orthogonal. Despite the similar name, that file describes the *agent*; `api-agent.yaml` describes the *API*. An integration may use both |
 | **agents.txt / OSSA** | Agent-side capability declarations | Nothing — orthogonal |
+
+---
+
+## The Self-Healing Loop
+
+The sections of this spec are not independent features — together they form a closed loop between agents and API owners that no single existing spec defines. This loop is the reason the file exists:
+
+1. **Detect.** An agent observes behavior the contract did not predict: an undocumented error, a response shape mismatch, a failed compensation, a dead endpoint.
+2. **Re-fetch.** The agent re-fetches the field guide — well-known location first, `canonical` if the live endpoint is unreachable. Agents SHOULD use conditional requests (`If-None-Match`/`ETag`) so an unchanged file costs almost nothing.
+3. **Compare.** The agent compares `lifecycle.version` against the version it persisted (`memory.suggestPersist`).
+4. **Adapt or report.**
+   - *Version changed:* the API moved. The agent adapts using `changeSummary`, `breakingChanges[*].migrationNote`, `deprecatedEndpoints[*].replacement`, or — at end of life — `successor.agentContract` (with the human confirmation required by Security Considerations). Where `tooling.testRunner` exists, the agent MAY re-verify its integration before resuming (subject to the same section's approval requirements).
+   - *Version unchanged:* the contract is stale or wrong. The agent files a `stale_contract` or `contract_mismatch` report via `feedback`.
+5. **Regenerate.** The API owner feeds accumulated reports back through the Generation Pipeline and publishes an updated file.
+6. **Benefit.** Every subsequent agent gets the corrected contract. One agent's failure becomes every agent's knowledge.
+
+Each step is ordinary on its own. The loop is the point: agents stop being passive consumers of stale documentation and become the sensing layer that keeps the contract true.
 
 ---
 
@@ -290,6 +311,8 @@ Keys SHOULD include the method — a path alone is ambiguous the moment `GET` an
 
 Fields that name a call target (`compensationOperation`, `failoverTo`, `preconditions[*].operation`, `happyPath.steps[*].operation`, `async.statusOperation`) SHOULD also use the `"METHOD /path"` form.
 
+**Non-HTTP surfaces.** The `"METHOD /path"` grammar is normative for HTTP request/response APIs. For other protocols, keys use the protocol's native canonical operation name — an OpenAPI `operationId`, a gRPC full method name (`package.Service/Method`), or a GraphQL operation (`mutation placeOrder`). Everything else in this spec — constraints, failures, gates, lifecycle — applies unchanged; only the key grammar is protocol-specific.
+
 ---
 
 ### `constraints` — Per-endpoint behavioral rules
@@ -434,6 +457,10 @@ humanGates:
       onTimeout: string       # abandon | proceed | compensate
       approvalPrompt: string  # What to show the human approver.
 ```
+
+**Design note — deterministic by design:** `conditions` are machine-evaluable predicates, not prose. An agent can decide *before making the call* whether a gate applies, with no LLM judgment involved — the same pre-action determinism that gateway policy engines enforce. A richer condition grammar (e.g. CEL) for compound expressions is Open Question 11.
+
+**Relationship to AP2:** For payment operations, a human gate declares *when* approval is required; the Agent Payments Protocol (AP2) defines *how* approval can be cryptographically proven via signed mandates. An API that accepts AP2 MAY treat a valid mandate covering the transaction as satisfying the gate — declare this in `approvalPrompt` or the gate's `reason`.
 
 ---
 
@@ -715,6 +742,11 @@ failures:
       action: "retry"
       retryDelayMs: 5000
       maxRetries: 2
+    "402":
+      meaning: "Payment required for this call (x402)."
+      action: "humanEscalate"
+      doNotRetry: true
+      recoveryNote: "This API meters some calls via x402. Do not pay without an approved budget or a valid payment mandate; escalate to the human with the quoted price."
     "403":
       meaning: "Insufficient scope for this operation."
       action: "humanEscalate"
@@ -932,6 +964,9 @@ While the spec is pre-1.0 and marked draft, breaking changes MAY also land in mi
 7. How should `api-agent.yaml` handle APIs with multiple versions simultaneously (v1 still live, v2 active)?
 8. Should the `agent-contract` link relation for RFC 9727 be proposed as a formal IANA registration alongside this spec?
 9. Should `memory.suggestPersist` reference a specific memory standard such as an MCP memory server schema?
+10. Should `auth` declare delegation requirements (on-behalf-of, actor chains) as the emerging OAuth agent-identity drafts (Cross-App Access, actor profiles, AIMS) stabilize — or is that fully auth.md's territory?
+11. Should `humanGates.conditions` (and `preconditions`) adopt a standard expression grammar such as CEL for compound conditions, rather than the current single-field comparisons?
+12. For very large APIs (hundreds of operations), should the spec define section-level retrieval (e.g. fetching only `failures` for one operation) so agents never load the full file? The sparse-by-default principle covers typical APIs; this covers the pathological case.
 
 ---
 

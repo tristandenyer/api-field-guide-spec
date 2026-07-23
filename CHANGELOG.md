@@ -9,6 +9,17 @@ This spec uses semantic versioning.
 
 ---
 
+## [Unreleased]
+
+### Added
+- **The Self-Healing Loop** section: the normative detect → re-fetch (conditional requests) → compare `lifecycle.version` → adapt-or-report → regenerate → benefit cycle connecting `lifecycle`, `feedback`, `tooling`, `canonical`, and `memory`. The loop is the spec's core value proposition, now stated explicitly.
+- **Design Principle 7 — sparse by default, cheap to read**: every section optional, 25%-filled files are the norm, publisher token budget (typical file 300–1,500 tokens), agents read selectively.
+- **Payments alignment**: AP2 and x402 relationship-table rows; `humanGates` design note (gates declare *when*, AP2 proves *how* — a valid mandate MAY satisfy a payment gate); `402` entries in the failure taxonomy examples.
+- **Determinism note** on `humanGates.conditions`: machine-evaluable predicates, decidable before the call, no LLM judgment required.
+- **Non-HTTP surfaces**: endpoint keys MAY be protocol-native operation names (operationId, gRPC `pkg.Service/Method`, GraphQL operations); schema `propertyNames` patterns relaxed to allow them. `"METHOD /path"` remains normative for HTTP.
+- MCP relationship row now positions `api-agent.yaml` as the enrichment input for MCP server generation.
+- Open Questions 10–12: auth delegation declarations (Cross-App Access / actor profiles / AIMS), CEL-style condition grammar, and section-level retrieval for very large APIs.
+
 ## [0.3.0] — 2026-07-22
 
 **Breaking release.** Field renames and removals mean 0.2 files are not valid 0.3 files; see "Removed" and "Changed (naming)". Nothing was in production use.
