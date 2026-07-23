@@ -297,6 +297,7 @@
       width:min(72rem, calc(100vw - 3rem)); margin-left:50%; transform:translateX(-50%);
     }
     .fg-detail{position:sticky; top:1rem}
+    .fg-scrim,.fg-detail-handle,.fg-detail-close{display:none}
   }
   .fg-code{margin:0}
   .fg-line{
@@ -313,7 +314,48 @@
     background:var(--paper-2); border:1px solid var(--line-dark); border-radius:3px;
     padding:1rem 1.15rem 1.1rem; box-shadow:2px 2px 0 rgba(140,122,89,.45);
   }
-  @media(max-width:1099px){.fg-detail{margin-top:1rem}}
+  /* ── mobile: the field note becomes a pull-up sheet pinned to the
+     viewport. Tapping a line surfaces the explanation right away,
+     instead of leaving it scrolled below a long code block. It peeks
+     while the code is on screen, and gets out of the way once it isn't. ── */
+  @media(max-width:1099px){
+    .fg-explore{padding-bottom:2.75rem; position:relative}
+    .fg-scrim{
+      position:fixed; inset:0; background:rgba(35,32,26,.4); z-index:29;
+      opacity:0; pointer-events:none; transition:opacity .28s ease;
+    }
+    .fg-scrim[data-open="true"]{opacity:1; pointer-events:auto}
+    .fg-detail{
+      position:fixed; left:0; right:0; bottom:0; z-index:30; margin:0;
+      max-height:72vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+      border-radius:12px 12px 0 0; border-width:1px 1px 0 1px;
+      box-shadow:0 -6px 20px rgba(20,17,10,.32);
+      padding-top:3rem;
+      transform:translateY(100%);
+      transition:transform .3s cubic-bezier(.22,.8,.25,1);
+    }
+    .fg-detail.fg-peek{transform:translateY(calc(100% - 2.75rem))}
+    .fg-detail[data-open="true"]{transform:translateY(0)}
+    .fg-detail-handle{
+      position:absolute; top:0; left:0; right:0; height:2.75rem; padding:0 2.4rem;
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.3rem;
+      cursor:pointer;
+    }
+    .fg-detail-handle::before{
+      content:""; width:2.4rem; height:3px; border-radius:2px;
+      background:var(--line-dark); opacity:.6;
+    }
+    .fg-detail-handle-label{
+      font-family:ui-monospace,Menlo,monospace; font-size:.62rem; letter-spacing:.1em;
+      text-transform:uppercase; color:var(--ink-soft);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+    }
+    .fg-detail-close{
+      position:absolute; top:.4rem; right:.5rem; width:2rem; height:2rem;
+      border:0; background:none; color:var(--ink-soft); font-size:1.3rem;
+      line-height:1; cursor:pointer; padding:0;
+    }
+  }
   .fg-kicker{
     font-family:ui-monospace,Menlo,monospace; font-size:.62rem; letter-spacing:.14em;
     text-transform:uppercase; color:var(--olive); display:block; margin-bottom:.4rem;
@@ -367,7 +409,7 @@
     /* don't print the now-redundant inline-code link tails inside <pre> */
     pre a[href^="http"]::after{content:""}
     .skip-link{display:none}
-    .fg-detail{display:none}
+    .fg-detail,.fg-scrim{display:none}
     .fg-line{border-left:none}
     .fg-explore{display:block; width:auto; margin-left:0; transform:none}
   }
@@ -504,6 +546,7 @@
 <button type="button" class="fg-line" data-fg="memory"><span class="k">memory:</span>
   <span class="k">suggestPersist:</span> [<span class="s">canonical</span>, <span class="s">lifecycle.version</span>, <span class="s">model.keyInsights</span>]</button></pre>
       <aside class="fg-detail" id="fg-detail" aria-live="polite"></aside>
+      <div class="fg-scrim" id="fg-scrim" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -624,23 +667,61 @@
   };
   var SPEC="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md#";
   var detail=document.getElementById("fg-detail");
+  var scrim=document.getElementById("fg-scrim");
+  var explore=document.querySelector(".fg-explore");
   var lines=document.querySelectorAll(".fg-line");
+
   function render(key){
     var d=FG[key]; if(!d||!detail) return;
-    detail.innerHTML='<span class="fg-kicker">'+d.p+'</span><h3>'+d.t+'</h3>'+
+    detail.innerHTML=
+      '<div class="fg-detail-handle" data-fg-handle><span class="fg-detail-handle-label">'+d.t+'</span></div>'+
+      '<button type="button" class="fg-detail-close" aria-label="Collapse this note">&times;</button>'+
+      '<span class="fg-kicker">'+d.p+'</span><h3>'+d.t+'</h3>'+
       '<span class="fg-label">Tells the agent</span><p>'+d.a+'</p>'+
       '<span class="fg-label">Why it exists</span><p>'+d.w+'</p>'+
       (GH[key] ? '<a class="fg-spec-link" href="'+SPEC+GH[key]+'">View this section in the spec &rarr;</a>' : '');
   }
-  function select(btn){
+
+  /* mobile pull-up sheet: peeks while the code example is on screen,
+     opens fully on tap, and gets out of the way once scrolled past */
+  var inView=true;
+  function setOpen(open){
+    if(!detail||!scrim) return;
+    if(open){ detail.setAttribute("data-open","true"); scrim.setAttribute("data-open","true"); }
+    else{ detail.removeAttribute("data-open"); scrim.removeAttribute("data-open"); }
+  }
+  function syncPeek(){
+    if(!detail) return;
+    if(detail.getAttribute("data-open")==="true") return;
+    detail.classList.toggle("fg-peek", inView);
+    if(!inView) setOpen(false);
+  }
+  if("IntersectionObserver" in window && explore){
+    inView=false;
+    new IntersectionObserver(function(entries){
+      inView=entries[0].isIntersecting;
+      syncPeek();
+    },{threshold:.05}).observe(explore);
+  }
+
+  function select(btn, open){
     lines.forEach(function(b){b.setAttribute("aria-selected", b===btn ? "true" : "false");});
     render(btn.getAttribute("data-fg"));
+    if(open!==false) setOpen(true);
+    syncPeek();
   }
   lines.forEach(function(b){
     b.setAttribute("aria-selected","false");
     b.addEventListener("click",function(){select(b);});
   });
-  if(lines.length) select(lines[0]);
+  if(detail){
+    detail.addEventListener("click",function(e){
+      if(e.target.closest("[data-fg-handle]")){ setOpen(detail.getAttribute("data-open")!=="true"); syncPeek(); }
+      else if(e.target.closest(".fg-detail-close")){ setOpen(false); syncPeek(); }
+    });
+  }
+  if(scrim) scrim.addEventListener("click",function(){ setOpen(false); syncPeek(); });
+  if(lines.length) select(lines[0], false);
 })();
 </script>
 </body>
