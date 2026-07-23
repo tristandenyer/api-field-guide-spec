@@ -22,7 +22,7 @@
 
     "source": {
       "type": "string",
-      "description": "Generation source. e.g. postman:workspace/my-api"
+      "description": "Free-form provenance of this file. e.g. generated:super-prompt, postman:workspace/my-api, bruno:collection/my-api. Informational, not routable."
     },
 
     "canonical": {

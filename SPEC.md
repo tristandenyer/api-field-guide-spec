@@ -59,6 +59,8 @@ The spec is organized around four questions any agent needs answered before and 
 | **MCP server-card** | Tool advertisement from tool to agent | API-side contract from API to agent |
 | **security.txt (RFC 9116)** | Vulnerability disclosure contact info | Runtime failure reporting channel (the feedback layer) |
 | **RFC 9727 api-catalog** | Machine-readable index of APIs at a domain | Proposes `agent-contract` link relation to point to each API version's `api-agent.yaml` |
+| **agents.json (Wildcard)** | Flows and links over OpenAPI so agents can execute multi-call sequences | Operational judgment rather than execution: production-derived failure taxonomy, human gates, lifecycle and sunset forwarding, feedback channel. Where both exist they compose — agents.json describes how to run the calls; this file describes when not to, and what to do when they fail |
+| **ai-agent.json (Aiia)** | Agent-side identity manifest at `/.well-known/ai-agent.json` | Nothing — orthogonal. Despite the similar name, that file describes the *agent*; `api-agent.yaml` describes the *API*. An integration may use both |
 | **agents.txt / OSSA** | Agent-side capability declarations | Nothing — orthogonal |
 
 ---
@@ -78,7 +80,7 @@ An agent that knows any API base URL resolves the file using this order:
 3. **Link header (passive):** Any API response MAY carry:
    `Link: <https://api.example.com/v2/api-agent.yaml>; rel="agent-contract"`
 
-4. **API Catalog (directory):** We propose extending `/.well-known/api-catalog` (RFC 9727) with an `agent-contract` link relation so API publishers can expose all versions and their Field Guides in one place:
+4. **API Catalog (directory):** We propose extending `/.well-known/api-catalog` (RFC 9727) with an `agent-contract` link relation so API publishers can expose all versions and their Field Guides in one place. (RFC 9727's `api-catalog` is the IETF well-known resource; it is distinct from vendor products that share the "API catalog" name, though such products are natural producers of this file.)
 
 ```json
 {
@@ -102,7 +104,10 @@ An agent that knows any API base URL resolves the file using this order:
 # Top-level fields
 apiAgent: "0.1"          # REQUIRED. Spec version.
 generated: <ISO 8601>    # REQUIRED. When this file was last generated or updated.
-source: <string>         # OPTIONAL. Generation source.
+source: <string>         # OPTIONAL. Free-form provenance of this file, e.g.
+                         #   "generated:super-prompt", "postman:workspace/orders-api",
+                         #   "bruno:collection/orders-api". No registry of prefixes;
+                         #   the value is informational, not routable.
 canonical: <URI>         # REQUIRED. Durable git/CDN address for this file.
 signed: <string>         # OPTIONAL. OpenPGP/JWS signature for tamper detection.
 
@@ -214,6 +219,8 @@ The division of labor is deliberate:
 - **`api-agent.yaml` answers:** once credentialed, how should the agent operate this API safely?
 
 The field guide does not reinvent agent authentication. It references the auth standard, binds scopes to operations, and describes how agents recover from auth failures — keeping registration in the right standard while making auth usable inside real workflows.
+
+**Credential brokers.** A growing pattern in agent infrastructure is the credential broker: a gateway or proxy (deployed by the API consumer's organization or offered by an API platform) that holds the real credentials and issues agents scoped, holder-bound references — the agent routes calls through the broker and never sees a raw key. This spec is compatible with that pattern and prefers it: `humanRequired: true` is satisfied when a human grants the agent access through a broker, not only when a human hands over a literal key, and `setupGuide` MAY point to broker enrollment rather than key issuance. Where a broker is in use, the guidance in Security Considerations still applies — raw secrets never transit the agent's context, with or without a broker.
 
 ```yaml
 auth:
@@ -476,7 +483,7 @@ memory:
 # api.example.com/v2/api-agent.yaml
 apiAgent: "0.2"
 generated: "2026-05-30T00:00:00Z"
-source: "postman:workspace/orders-api"
+source: "generated:super-prompt"
 canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
 
 info:
@@ -729,7 +736,7 @@ The spec's fields fall into two classes with different risk profiles:
 
 `constraints.limits`, `humanGates`, and preconditions execute inside the agent. They protect cooperative agents from mistakes; they do not protect the API from hostile callers, because a hostile caller simply ignores the file. Therefore:
 
-- API owners MUST enforce every limit that matters server-side. A limit that exists only in `api-agent.yaml` is a suggestion, not a control.
+- API owners MUST enforce every limit that matters server-side — in the API itself or in a gateway/policy layer in front of it (scope gates, rate limits, credential brokering, audit logging). A limit that exists only in `api-agent.yaml` is a suggestion, not a control.
 - `humanGates.onTimeout: proceed` makes an approval gate fail open. Publishers SHOULD NOT use it for gates protecting irreversible or financial actions; agents SHOULD treat `proceed` on such gates as `abandon` unless their operator has explicitly accepted the fail-open behavior.
 
 ### File integrity
@@ -749,6 +756,8 @@ The `feedback` endpoint accepts unsolicited structured reports from anonymous ag
 ## Generation Pipeline
 
 This file is designed to be largely AI-generated from the tooling engineers already use. A super prompt walks the engineer through the fields that automation cannot derive.
+
+The pipeline is vendor-neutral: "collections," "test runs," "monitors," and "catalogs" below map onto any API platform's equivalents — Postman workspaces and monitors, Bruno collections, Insomnia projects, Hoppscotch workspaces, or an in-house catalog. Any tool that holds this operational knowledge is a valid generation source.
 
 | Source | Populates |
 |---|---|
