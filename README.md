@@ -1,5 +1,7 @@
 # api-agent.yaml
 
+**[View the interactive one-pager →](https://tristandenyer.github.io/api-field-guide-spec/)**
+
 **A companion spec for OpenAPI that gives AI agents everything they need to work with an API they have never seen before.** The principal idea is that you point your AI agent at an API and the API Field Guide gives it the broader context for the agent to reason through to success, even with auth and human-in-the-loop requirements. In movie terms: think of it as the Ocean's Eleven briefing for your agent. Before anyone touched the vault, they knew the layout, the guards, the alarms, and the way out.
 
 June 2026: This spawned from drafting a CFP submission for a talk at AI Engineer World's Fair. The talk was not accepted, so this RFC takes the other route I had hoped for: straight to the community, in the open, to live or die on its merits.
@@ -85,3 +87,7 @@ Open questions for the community live in [GitHub Discussions](https://github.com
 ## License
 
 Apache 2.0
+
+## Further reading
+
+[Your API has a spec. It doesn't have a field guide.](https://www.tristandenyer.com/work/api-field-guide-for-ai-agents), a write-up on why this exists.
