@@ -1,7 +1,7 @@
 # api-agent.yaml — Specification v0.3
 
 **Status:** Draft RFC — open for public comment
-**Proposed by:** Tristan Denyer — AI Engineer World's Fair 2026
+**Proposed by:** Tristan Denyer
 **Repository:** https://github.com/tristandenyer/api-field-guide-spec
 **License:** Apache 2.0
 **Last updated:** July 22, 2026

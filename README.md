@@ -1,8 +1,8 @@
 # api-agent.yaml
 
-**A companion spec for OpenAPI that gives AI agents everything they need to work with an API they have never seen before.** The principle idea is that you point your AI agent at an API and the API Field Guide gives it the broader context for the agent to reason through to success, even with auth and human-in-the-loop requirements. In movie terms: think of it as the Ocean's Eleven briefing for your agent. Before anyone touched the vault, they knew the layout, the guards, the alarms, and the way out.
+**A companion spec for OpenAPI that gives AI agents everything they need to work with an API they have never seen before.** The principal idea is that you point your AI agent at an API and the API Field Guide gives it the broader context for the agent to reason through to success, even with auth and human-in-the-loop requirements. In movie terms: think of it as the Ocean's Eleven briefing for your agent. Before anyone touched the vault, they knew the layout, the guards, the alarms, and the way out.
 
-June 2026: This spawned from drafting through a CFP submission I was working on for an upcoming talk at AI Engineer World's Fair. Hoping that talk gets picked up, so I can propose this on the broader stage, as this repo is a companion piece to that. If it doesn't get picked up, here's to hoping this RFC can live on and get picked up by the community, organically.
+June 2026: This spawned from drafting a CFP submission for a talk at AI Engineer World's Fair. The talk was not accepted, so this RFC takes the other route I had hoped for: straight to the community, in the open, to live or die on its merits.
 
 ---
 
@@ -16,18 +16,24 @@ APIs were not designed to teach and lend context to the machines that call them.
 
 A machine-readable YAML file the API author publishes alongside `openapi.yaml`. It does not replace OpenAPI, Arazzo, `auth.md`, or any other existing spec. It points to them via a `refs` block, then adds the layer none of them cover.
 
-It composes cleanly with `auth.md`: `auth.md` answers *how an agent registers and gets credentials*, while `api-agent.yaml` answers *how a credentialed agent operates this API safely* — binding scopes to operations and describing how to recover from auth failures mid-workflow.
+It composes cleanly with `auth.md`: `auth.md` answers *how an agent registers and gets credentials*, while `api-agent.yaml` answers *how a credentialed agent operates this API safely*, binding scopes to operations and describing how to recover from auth failures mid-workflow.
 
 Built in four layers:
 
-- **What to know** — conceptual model, key insights, auth guidance (registration via `auth.md`, scopes bound per operation), what the docs leave out
-- **What to do** — per-endpoint preconditions, constraints, compensation paths, human-approval thresholds
-- **What changed** — version diffs, deprecation forwarding, sunset notices with successor pointers
-- **What to say** — a feedback channel modeled on `security.txt` so agents can report problems back to the owner
+- **What to know:** conceptual model, key insights, auth guidance (registration via `auth.md`, scopes bound per operation), read-after-write lag, pagination rules, what the docs leave out
+- **What to do:** per-endpoint preconditions, constraints, compensation operations, latency expectations, human-approval thresholds
+- **What changed:** version diffs, deprecation forwarding, sunset notices with successor pointers
+- **What to say:** a feedback channel modeled on `security.txt` so agents can report problems back to the owner
+
+Together these form the **self-healing loop**: an agent that hits undocumented behavior re-fetches the file, compares versions, and either adapts using the migration notes or reports the contract as stale so the owner can fix it. One agent's failure becomes every agent's knowledge.
+
+The spec also ships with a **trust model**: the file is advisory, API-authored, and untrusted by default. Descriptive fields are safe to reason over; imperative fields require human approval; declared limits must also be enforced server-side. See Security Considerations in [SPEC.md](SPEC.md).
+
+**Cost:** a typical file runs 300 to 1,500 tokens, less than one failed call-and-retry cycle. Every section is optional, and a quarter-filled file is a normal file.
 
 ## How agents find it
 
-An agent that knows only the domain looks first at the predictable well-known location — the same convention as `security.txt`. No prior knowledge of the versioned path required.
+An agent that knows only the domain looks first at the predictable well-known location, following the same convention as `security.txt`. No prior knowledge of the versioned path required.
 
 ```
 https://api.example.com/.well-known/api-agent.yaml
@@ -43,13 +49,13 @@ The file also carries a `canonical` address pointing to a git-committed copy tha
 
 ## How it is generated
 
-The majority of the file can be AI-generated from the tooling engineers already use: API collections, test runs, catalogs, and monitors. A super prompt fills the gaps. Human curation handles what automation cannot reach.
+The majority of the file can be AI-generated from the tooling engineers already use: API collections, test runs, catalogs, and monitors, whether they live in Postman, Bruno, Insomnia, Hoppscotch, or an in-house system. A super prompt fills the gaps. Human curation handles what automation cannot reach.
 
 ## Status
 
-Draft RFC v0.3 — open for public comment.
+Draft RFC v0.3, open for public comment.
 
-This spec was proposed at AI Engineer World's Fair 2026. The community is invited to review, challenge, and improve it.
+This spec is proposed directly to the community. Review it, challenge it, and improve it.
 
 ## Repository contents
 
@@ -58,6 +64,8 @@ SPEC.md                         Full specification
 README.md                       This file
 CHANGELOG.md                    Version history
 CONTRIBUTING.md                 How to contribute
+LICENSE                         Apache 2.0
+index.html                      Interactive one-pager (GitHub Pages)
 schema/
   api-agent.schema.json         JSON Schema for validation
 examples/
@@ -65,6 +73,8 @@ examples/
   crud-api.api-agent.yaml       Simple CRUD API example
   sunset-api.api-agent.yaml     Sunset and successor example
 ```
+
+An interactive overview, with a clickable example file, lives at [tristandenyer.github.io/api-field-guide-spec](https://tristandenyer.github.io/api-field-guide-spec/).
 
 ## Contributing
 
