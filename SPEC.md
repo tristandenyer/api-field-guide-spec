@@ -1,10 +1,10 @@
-# api-agent.yaml — Specification v0.2
+# api-agent.yaml — Specification v0.3
 
 **Status:** Draft RFC — open for public comment
 **Proposed by:** Tristan Denyer — AI Engineer World's Fair 2026
 **Repository:** https://github.com/tristandenyer/api-field-guide-spec
 **License:** Apache 2.0
-**Last updated:** June 2, 2026
+**Last updated:** July 22, 2026
 
 ---
 
@@ -53,6 +53,7 @@ The spec is organized around four questions any agent needs answered before and 
 |---|---|---|
 | **OpenAPI 3.x** | Endpoint shapes, parameters, schemas, security schemes, server URLs | Operational wisdom, failure taxonomy derived from production, human gates, lifecycle |
 | **Arazzo 1.1** | Designed workflow sequences, planned failure actions, async coordination | Failures you discovered, not just failures you anticipated. Production-derived recovery paths. Auto-generation pipeline. Referenced via `refs.arazzo`, not replaced |
+| **AsyncAPI 3.x** | Event-driven interface shapes: channels, messages, servers, protocol bindings | Operational behavior AsyncAPI doesn't model — latency expectations, consistency lag, pagination traversal, polling cadence for long-running operations. Referenced via `refs.asyncapi`, not replaced |
 | **auth.md** | How an agent registers and obtains credentials | How a credentialed agent should *operate* safely — which scopes each operation needs, when an auth failure is recoverable, when to escalate to a human. Referenced via `refs.authMd` and bound to operations via `auth.protocol` and `auth.operationScopes`, not replaced |
 | **RFC 9728 OAuth Protected Resource Metadata** | Machine-readable metadata about an OAuth-protected resource server | A pointer to it via `refs.protectedResourceMetadata`, then per-operation scope binding agents can act on directly |
 | **x-agent-trust** | Agent identity verification at the API boundary | Behavioral expectations after identity is established |
@@ -102,7 +103,7 @@ An agent that knows any API base URL resolves the file using this order:
 
 ```yaml
 # Top-level fields
-apiAgent: "0.1"          # REQUIRED. Spec version.
+apiAgent: "0.3"          # REQUIRED. Spec version.
 generated: <ISO 8601>    # REQUIRED. When this file was last generated or updated.
 source: <string>         # OPTIONAL. Free-form provenance of this file, e.g.
                          #   "generated:super-prompt", "postman:workspace/orders-api",
@@ -141,11 +142,9 @@ info:
     email: string
     url: string
   termsOfService: string  # URI to ToS.
-  sandbox: string         # URI to sandbox/test environment.
-  rateLimitDocs: string   # URI to rate limit documentation.
 ```
 
-**Relationship to OpenAPI:** `info` in OpenAPI covers title, version, contact, and license. `api-agent.yaml` adds `sandbox` and `rateLimitDocs` as agent-actionable fields not present in OpenAPI's info object.
+**Relationship to OpenAPI:** `info` deliberately mirrors OpenAPI's info object (title, contact, terms). Agent-actionable pointers live where their context is: the sandbox under `tooling.sandbox`, rate-limit documentation under `constraints.rateLimits.docs`. Every fact has one home.
 
 ---
 
@@ -155,8 +154,9 @@ info:
 refs:
   openapi: string         # URI to OpenAPI spec. RECOMMENDED.
   arazzo: string          # URI to Arazzo workflow file, if present.
+  asyncapi: string        # URI to AsyncAPI document for the API's event-driven
+                          #   surface (webhooks, streams), if present.
   docs: string            # URI to human documentation.
-  auth: string            # URI to human-readable auth setup documentation.
   authMd: string          # URI to the API's auth.md. The machine-readable agent
                           #   registration/credential standard. RECOMMENDED.
   protectedResourceMetadata: string  # URI to .well-known/oauth-protected-resource
@@ -164,7 +164,6 @@ refs:
                           #   server and required scopes without out-of-band config.
   changelog: string       # URI to API changelog.
   status: string          # URI to API status page.
-  collection: string      # URI to public API collection or workspace.
   agentTrust: string      # URI to x-agent-trust extension, if present.
 ```
 
@@ -186,7 +185,7 @@ model:
   happyPath:              # The canonical sequence for the primary use case.
     description: string
     steps:
-      - operation: string   # Path or operationId.
+      - operation: string   # "METHOD /path" or operationId.
         purpose: string     # Why this step exists.
         produces: string    # What the agent should extract from the response.
 
@@ -201,7 +200,28 @@ model:
     - parameter: string
       endpoint: string
       warning: string
+
+  consistency:            # Read-after-write and propagation behavior.
+    - afterWrite: string    # Operation whose effect propagates. "METHOD /path".
+      visibleIn: string     # Where the effect eventually appears.
+      lagMs: integer        # Worst-case propagation delay.
+      note: string          # How the agent should verify instead of retrying.
+
+  pagination:             # How to traverse list endpoints safely.
+    style: string           # cursor | offset | page | linkHeader
+    parameters:             # Parameter names for the chosen style.
+      cursor: string
+      offset: string
+      page: string
+      pageSize: string
+    maxPageSize: integer
+    offsetCeiling: integer  # Offset styles: do not paginate past this.
+    cursorTtlMs: integer    # Cursor styles: cursors expire after this.
+    stableOrder: boolean    # Whether order is stable during traversal.
+    note: string
 ```
+
+**Design note:** `consistency` targets the classic agent trap: write succeeds, an immediate verification read misses it, the agent concludes failure and retries. Declaring the lag converts a duplicate-write bug into a wait. `pagination` captures traversal rules no schema expresses — cursor expiry, offset ceilings, order stability.
 
 **Relationship to OpenAPI:** OpenAPI has `description` fields on parameters and operations. These are unstructured prose. `model.keyInsights`, `model.commonMistakes`, and `model.parameterGotchas` are structured equivalents an agent can reason over programmatically.
 
@@ -258,20 +278,49 @@ auth:
 
 ---
 
+### Endpoint keys
+
+`constraints.endpoints`, `failures.endpoints`, `humanGates.endpoints`, and `auth.operationScopes` are all keyed by operation. The canonical key form is:
+
+```
+"METHOD /path"        # e.g. "POST /orders/place", "DELETE /records/{id}"
+```
+
+Keys SHOULD include the method — a path alone is ambiguous the moment `GET` and `DELETE` on the same path differ in risk. A key without a method (e.g. `"/orders/place"`) remains valid and means *all methods on that path*; where both a bare-path key and a method-specific key match, the method-specific key wins. `auth.operationScopes` keys MUST include the method, since scopes are inherently per-operation. Path templating follows OpenAPI (`{param}` placeholders).
+
+Fields that name a call target (`compensationOperation`, `failoverTo`, `preconditions[*].operation`, `happyPath.steps[*].operation`, `async.statusOperation`) SHOULD also use the `"METHOD /path"` form.
+
+---
+
 ### `constraints` — Per-endpoint behavioral rules
 
 ```yaml
 constraints:
   defaults:               # Apply to all endpoints unless overridden.
     cooldownAfterFailureMs: integer
-    maxRetriesOnTimeout: integer
     idempotencyKeyRequired: boolean
+    expectedLatencyMs: integer      # Typical successful-response latency.
+    timeoutRecommendedMs: integer   # Client timeout agents SHOULD set. Do not
+                                    #   classify a call as failed before this.
+
+  rateLimits:             # API-wide quota model. Precedence: a per-endpoint
+                          #   limits.callsPerMinute overrides sustainedPerMinute;
+                          #   docs points to the prose version. Live headers
+                          #   are always the ground truth.
+    scope: string           # perKey | perOrg | perIp | perEndpoint
+    docs: string            # URI to rate limit documentation.
+    headers:                # Response headers the agent should read.
+      limit: string         # e.g. "X-RateLimit-Limit"
+      remaining: string     # e.g. "X-RateLimit-Remaining"
+      reset: string         # e.g. "X-RateLimit-Reset"
+    sustainedPerMinute: integer
+    note: string
 
   endpoints:
-    "{path}":
+    "{METHOD /path}":
       preconditions:      # Must be satisfied before calling this endpoint.
         - type: recentCall
-          path: string
+          operation: string   # "METHOD /path"
           withinMs: integer
         - type: fieldPresent
           field: string
@@ -294,8 +343,35 @@ constraints:
         - string
 
       reversible: boolean
-      compensationPath: string
+      compensationOperation: string   # How to undo. "METHOD /path".
+
+      expectedLatencyMs: integer      # Overrides defaults for slow endpoints.
+      timeoutRecommendedMs: integer
+
+      async:              # Long-running operation pattern, if applicable.
+        pattern: string     # polling | webhook. For webhook, the event surface
+                            #   is described by refs.asyncapi; the fields below
+                            #   apply to polling only.
+        statusOperation: string   # Where to check progress. "METHOD /path".
+        pollIntervalMs: integer   # Recommended polling cadence.
+        terminalStates: [string]  # States that mean "stop polling".
+        giveUpAfterMs: integer    # Escalate to a human after this long.
+
+      concurrency:        # Optimistic locking requirements. What a version-
+                          #   conflict response means belongs in failures.
+        optimisticLocking: boolean
+        header: string      # e.g. "If-Match"
+
+      sensitivity:        # Data handling requirements for responses.
+        pii: boolean        # Response contains personal data.
+        doNotLog: [string]  # Response fields agents MUST NOT write to logs,
+                            #   memory stores, or feedback reports.
+        note: string
+
+      costNote: string    # Billing/metering impact of calling this endpoint.
 ```
+
+**Design note:** `expectedLatencyMs` and `timeoutRecommendedMs` exist because agents otherwise invent timeouts, misclassify slow-but-successful calls as failures, and retry non-idempotent operations. `async` gives long-running operations a structure agents cannot safely improvise: where to poll, how often, and when to stop. `sensitivity.doNotLog` binds the agent's own logging and memory behavior, and interacts with `memory.suggestPersist` — a field listed in `doNotLog` MUST NOT be persisted.
 
 **Relationship to OpenAPI:** OpenAPI has no fields for preconditions, idempotency scope, side effect declarations, or reversibility. `x-` extensions exist but have no standard schema. This section provides that schema.
 
@@ -308,7 +384,9 @@ constraints:
 ```yaml
 failures:
   global:                 # Apply to all endpoints.
-    "{statusCode}":
+    "{statusCode}":       # HTTP status code, or the reserved key "timeout" for
+                          #   no-response handling — so ALL retry policy lives
+                          #   in this section, with one precedence rule.
       meaning: string
       action: string      # backoff | retry | failover | stop | humanEscalate | checkIdempotency
       retryAfterHeader: boolean
@@ -317,13 +395,12 @@ failures:
       doNotRetry: boolean
 
   endpoints:
-    "{path}":
+    "{METHOD /path}":
       "{statusCode}":
         meaning: string
         action: string
         failoverTo: string
         compensate: boolean
-        humanEscalate: boolean
         recoveryNote: string   # Free text. What an engineer would tell you to do.
                                # This is the Slack-thread-at-2am knowledge, structured.
 ```
@@ -339,7 +416,7 @@ failures:
 ```yaml
 humanGates:
   endpoints:
-    "{path}":
+    "{METHOD /path}":
       conditions:
         - field: string
           operator: string    # gt | lt | gte | lte | eq
@@ -466,6 +543,8 @@ tooling:
 
 Tells the agent which fields are worth writing down for future sessions. Where the agent stores this information depends on its framework — an `AGENTS.md` file, an MCP memory server, or a long-term memory store.
 
+Entries are dot-notation paths into this file. Use `[*]` to mean "every element of the array" (e.g. `auth.schemes[*].humanPrompt`); numeric indices are not used.
+
 ```yaml
 memory:
   suggestPersist:
@@ -481,22 +560,19 @@ memory:
 
 ```yaml
 # api.example.com/v2/api-agent.yaml
-apiAgent: "0.2"
-generated: "2026-05-30T00:00:00Z"
+apiAgent: "0.3"
+generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
 
 info:
   title: "Example Orders API"
   summary: "Create and manage payment orders."
-  sandbox: "https://api.example.com/v2/sandbox"
-  rateLimitDocs: "https://docs.example.com/rate-limits"
 
 refs:
   openapi: "https://api.example.com/v2/openapi.yaml"
   arazzo: "https://api.example.com/v2/workflows.arazzo.yaml"
   docs: "https://docs.example.com/api"
-  auth: "https://docs.example.com/api/authentication"
   authMd: "https://api.example.com/.well-known/auth.md"
   protectedResourceMetadata: "https://api.example.com/.well-known/oauth-protected-resource"
   changelog: "https://docs.example.com/changelog"
@@ -515,13 +591,13 @@ model:
   happyPath:
     description: "Create and confirm a payment order."
     steps:
-      - operation: "/orders/preflight"
+      - operation: "POST /orders/preflight"
         purpose: "Validate the order payload before committing."
         produces: "preflightToken required for /orders/place"
-      - operation: "/orders/place"
+      - operation: "POST /orders/place"
         purpose: "Create the order proposal."
         produces: "orderId for confirmation step"
-      - operation: "/orders/{id}/confirm"
+      - operation: "POST /orders/{id}/confirm"
         purpose: "Confirm and charge the order."
         produces: "fulfillmentId"
 
@@ -538,8 +614,24 @@ model:
 
   parameterGotchas:
     - parameter: "currency"
-      endpoint: "/orders/place"
+      endpoint: "POST /orders/place"
       warning: "Must be lowercase ISO 4217. Uppercase fails silently."
+
+  consistency:
+    - afterWrite: "POST /orders/place"
+      visibleIn: "GET /orders"
+      lagMs: 2000
+      note: "A new order can take up to 2s to appear in list results. Verify creation via GET /orders/{id}, not the list."
+
+  pagination:
+    style: cursor
+    parameters:
+      cursor: "after"
+      pageSize: "limit"
+    maxPageSize: 100
+    cursorTtlMs: 300000
+    stableOrder: true
+    note: "Cursors expire after 5 minutes. Restart traversal from the beginning if one expires."
 
 auth:
   protocol: "auth.md"
@@ -558,17 +650,30 @@ auth:
 constraints:
   defaults:
     cooldownAfterFailureMs: 60000
-    maxRetriesOnTimeout: 2
     idempotencyKeyRequired: false
+    expectedLatencyMs: 300
+    timeoutRecommendedMs: 10000
+
+  rateLimits:
+    scope: perKey
+    docs: "https://docs.example.com/rate-limits"
+    headers:
+      limit: "X-RateLimit-Limit"
+      remaining: "X-RateLimit-Remaining"
+      reset: "X-RateLimit-Reset"
+    sustainedPerMinute: 300
+    note: "429 responses include Retry-After. Limits are per API key, shared across all of a key's agents."
 
   endpoints:
-    "/orders/place":
+    "POST /orders/place":
       preconditions:
         - type: recentCall
-          path: "/orders/preflight"
+          operation: "POST /orders/preflight"
           withinMs: 5000
       limits:
-        maxAmountUsd: 50
+        maxAmountUsd: 500        # Hard ceiling. Orders above the humanGates
+                                 # threshold (50) but under this limit proceed
+                                 # with human approval; above this, refuse.
         cooldownAfterFailureMs: 60000
       idempotency:
         required: true
@@ -578,10 +683,28 @@ constraints:
         - "Creates a pending charge on the payment method"
         - "Reserves inventory"
       reversible: true
-      compensationPath: "/orders/{id}/cancel"
+      compensationOperation: "POST /orders/{id}/cancel"
+      expectedLatencyMs: 800
+      sensitivity:
+        pii: true
+        doNotLog: [paymentMethod, billingAddress]
+        note: "Order responses include payment and billing details."
+
+    "POST /orders/queue":
+      async:
+        pattern: polling
+        statusOperation: "GET /orders/{id}/status"
+        pollIntervalMs: 5000
+        terminalStates: [completed, failed, cancelled]
+        giveUpAfterMs: 600000
 
 failures:
   global:
+    "timeout":
+      meaning: "No response before timeoutRecommendedMs elapsed."
+      action: "retry"
+      retryDelayMs: 5000
+      maxRetries: 2
     "429":
       meaning: "Rate limit exceeded."
       action: "backoff"
@@ -599,7 +722,17 @@ failures:
       recoveryNote: "The token lacks a scope listed in auth.operationScopes for this operation. Request the missing scope via auth.md (refs.authMd), or ask the human to re-authorize."
 
   endpoints:
-    "/orders/place":
+    "POST /orders/place":
+      "timeout":
+        meaning: "No response. The order may or may not have been created."
+        action: "checkIdempotency"
+        doNotRetry: true
+        recoveryNote: "Overrides the global timeout retry: this endpoint creates a charge. Check /orders/idempotency/{key} first; retry only if no order exists for the key."
+      "500":
+        meaning: "Internal error. The order may or may not have been created."
+        action: "checkIdempotency"
+        doNotRetry: true
+        recoveryNote: "Overrides the global 500 retry: this endpoint creates a charge, so blind retry risks a duplicate. Check /orders/idempotency/{key} first; retry only if no order exists for the key."
       "409":
         meaning: "Duplicate idempotency key with different payload."
         action: "stop"
@@ -608,12 +741,12 @@ failures:
       "503":
         meaning: "Orders service temporarily unavailable."
         action: "failover"
-        failoverTo: "/orders/queue"
+        failoverTo: "POST /orders/queue"
         recoveryNote: "Queue endpoint accepts the same payload and processes async. Poll /orders/{id}/status for completion."
 
 humanGates:
   endpoints:
-    "/orders/place":
+    "POST /orders/place":
       conditions:
         - field: "amount"
           operator: "gt"
@@ -699,7 +832,7 @@ The following are explicitly out of scope. Existing specs handle these better.
 - **Security vulnerability disclosure.** Covered by security.txt. The `feedback` section covers operational failures only.
 - **LLM hallucination.** Not addressable at the spec layer.
 - **Agent reasoning quality.** This spec provides the information. What the agent does with it is outside scope.
-- **Multi-agent coordination.** Out of scope for v0.1.
+- **Multi-agent coordination.** Out of scope for this version.
 
 ---
 
@@ -769,7 +902,7 @@ The pipeline is vendor-neutral: "collections," "test runs," "monitors," and "cat
 | Collection auth configuration | `auth.schemes`, `auth.protocol` |
 | OpenAPI `security` requirements per operation | `auth.operationScopes` |
 | `.well-known/oauth-protected-resource` (RFC 9728) | `refs.protectedResourceMetadata`, scope catalog for `auth.operationScopes` |
-| Environment variables | `info.sandbox`, server URLs |
+| Environment variables | `tooling.sandbox`, server URLs |
 | Pre-request scripts | `constraints.endpoints[*].preconditions` |
 
 Human curation required for: `model.parameterGotchas`, `humanGates`, `auth.humanPrompt`, `lifecycle.breakingChanges[*].migrationNote`, and `feedback.*`.
@@ -783,6 +916,8 @@ This spec uses semantic versioning. The `apiAgent` field in the file designates 
 - **Patch releases** (0.1.x): Clarifications only. No schema changes.
 - **Minor releases** (0.x.0): Additive fields. Backward compatible.
 - **Major releases** (x.0.0): Breaking schema changes. Require tooling updates.
+
+While the spec is pre-1.0 and marked draft, breaking changes MAY also land in minor releases; the changelog flags them explicitly.
 
 ---
 
@@ -808,4 +943,4 @@ Before contributing, please read the existing OpenAPI, Arazzo, x-agent-trust, an
 
 ---
 
-*Draft v0.2 — June 2, 2026*
+*Draft v0.3 — July 22, 2026*

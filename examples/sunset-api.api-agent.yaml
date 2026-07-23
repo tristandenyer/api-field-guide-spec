@@ -3,8 +3,8 @@
 # This is what api-agent.yaml looks like when an API retires
 # The canonical address in git keeps this file alive after the endpoint goes dark
 
-apiAgent: "0.1"
-generated: "2026-05-30T00:00:00Z"
+apiAgent: "0.3"
+generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/sunset-api.api-agent.yaml"
 

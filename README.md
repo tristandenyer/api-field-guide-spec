@@ -10,7 +10,7 @@ June 2026: This spawned from drafting through a CFP submission I was working on 
 
 OpenAPI tells agents what an API is. Nothing passes on what engineers learned the hard way: the rules behind the call sequence, what a successful response actually means in this domain, how to authenticate, when to stop and ask a human, and what to do when the API changes or shuts down.
 
-APIs were not designed to teach and lend context to the machines that call them. `api-agent.yaml` is how they do that, with the goal that an agnet can reason to a 200 (sometimes with a human-in-the-loop.
+APIs were not designed to teach and lend context to the machines that call them. `api-agent.yaml` is how they do that, with the goal that an agent can reason its way to a 200 (sometimes with a human in the loop).
 
 ## What it is
 
@@ -47,7 +47,7 @@ The majority of the file can be AI-generated from the tooling engineers already 
 
 ## Status
 
-Draft RFC v0.1 — open for public comment.
+Draft RFC v0.3 — open for public comment.
 
 This spec was proposed at AI Engineer World's Fair 2026. The community is invited to review, challenge, and improve it.
 

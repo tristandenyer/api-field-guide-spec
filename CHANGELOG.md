@@ -9,7 +9,9 @@ This spec uses semantic versioning.
 
 ---
 
-## [Unreleased]
+## [0.3.0] — 2026-07-22
+
+**Breaking release.** Field renames and removals mean 0.2 files are not valid 0.3 files; see "Removed" and "Changed (naming)". Nothing was in production use.
 
 ### Added
 - **Security Considerations and Trust Model** section in SPEC.md. Defines the file as advisory, API-authored, and untrusted by default; separates descriptive fields (safe to reason over) from imperative fields (require human approval or verification: `tooling.testRunner.*`, `failures[*].failoverTo`, `lifecycle.successor.agentContract`); names free-text fields as a prompt-injection surface; requires server-side enforcement of limits; cautions against `humanGates.onTimeout: proceed` on irreversible actions; clarifies that `signed` is not yet a verified-authenticity signal. Prose only — no schema changes.
@@ -17,6 +19,30 @@ This spec uses semantic versioning.
 - Relationship table rows for `agents.json` (Wildcard) and `ai-agent.json` (Aiia), clarifying composition vs. orthogonality.
 - Credential-broker guidance in the `auth` section: `humanRequired` is satisfied by broker-granted access; raw secrets never transit the agent's context.
 - Vendor-neutral note in the Generation Pipeline (Postman, Bruno, Insomnia, Hoppscotch, or in-house tooling as generation sources).
+- **Behavior-over-time fields** (additive): `model.consistency` (read-after-write lag — verify, don't retry), `model.pagination` (traversal rules: style, cursor TTL, offset ceiling, order stability), `constraints.defaults`/per-endpoint `expectedLatencyMs` + `timeoutRecommendedMs`, and per-endpoint `async` (polling pattern: status operation, cadence, terminal states, give-up threshold).
+- **Operational-context fields** (additive): `constraints.rateLimits` (API-wide quota model: scope, headers, sustained rate; per-endpoint `limits.callsPerMinute` overrides it, `info.rateLimitDocs` stays the prose pointer), per-endpoint `sensitivity` (PII flag, `doNotLog` fields — also excluded from memory persistence), `concurrency` (optimistic locking; conflict-response semantics live in `failures`), and `costNote` (billing impact).
+- `refs.asyncapi` pointer and AsyncAPI row in the relationship table (event-driven surface; does not model latency, consistency, pagination, or polling behavior).
+- Orders example (SPEC + examples/) demonstrates the new fields; schema updated to match.
+- **Endpoint keys** section in SPEC.md: `"METHOD /path"` is the canonical key form for `constraints.endpoints`, `failures.endpoints`, `humanGates.endpoints`, and `auth.operationScopes` (where the method is REQUIRED). Bare-path keys remain valid and mean "all methods on that path"; method-specific keys win on overlap. Call-target fields (`compensationOperation`, `failoverTo`, `preconditions[*].operation`, `happyPath.steps[*].operation`, `async.statusOperation`) SHOULD use the same form. Schema adds `propertyNames` patterns; SPEC and orders examples updated to canonical form.
+
+### Removed (dedup — every fact now has exactly one home)
+- `info.sandbox` — the sandbox lives in `tooling.sandbox` (which carries `purpose`).
+- `info.rateLimitDocs` — moved to `constraints.rateLimits.docs` so all rate-limit knowledge is in one section.
+- `refs.collection` — the collection lives in `tooling.collection`.
+- `refs.auth` — per-scheme `setupGuide` covers human auth docs; `refs.authMd` remains the machine-readable pointer.
+- `failures[*].humanEscalate` boolean — `action: "humanEscalate"` already expresses it.
+- `constraints.defaults.maxRetriesOnTimeout` — replaced by the reserved `"timeout"` key in `failures`, so all retry policy lives in one section.
+- `constraints.rateLimits.burst` — underspecified (no window semantics); headers are ground truth.
+
+### Changed (naming)
+- Operation references standardized on `operation` naming: `preconditions[*].operation` (was `path`) and `compensationOperation` (was `compensationPath`) — a field holding `"METHOD /path"` no longer has "path" in its name.
+
+### Fixed
+- Version drift: README status and SPEC File Structure comment said v0.1 in a v0.2 document; "out of scope for v0.1" now version-neutral.
+- Orders example (SPEC + examples/): `limits.maxAmountUsd` raised to 500 so the `amount > 50` human gate is reachable; added a per-endpoint 500 override on `/orders/place` (`checkIdempotency`) so the global 500 retry cannot double-charge a payment call.
+- crud example: `humanGateOnSetup` moved from inside a scheme item to the `auth` object level, matching the 0.2.0 correction.
+- `memory.suggestPersist` path syntax defined (dot notation, `[*]` wildcard); orders example updated from `[0]` to `[*]`.
+- Schema: clarified `feedback.reportSchema` is a declaration map of type names, not typed values.
 
 ### Changed
 - `source` documented as free-form, informational provenance with multi-vendor examples; the SPEC complete example now uses `generated:super-prompt` instead of a vendor-specific value. Schema description updated to match (no structural schema change).

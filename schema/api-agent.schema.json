@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tristandenyer/api-field-guide-spec/blob/main/schema/api-agent.schema.json",
   "title": "api-agent.yaml",
-  "description": "JSON Schema for the api-agent.yaml spec v0.2",
+  "description": "JSON Schema for the api-agent.yaml spec v0.3",
   "type": "object",
   "required": ["apiAgent", "generated", "canonical"],
   "additionalProperties": false,
@@ -11,7 +11,7 @@
     "apiAgent": {
       "type": "string",
       "description": "Spec version in use.",
-      "enum": ["0.1", "0.2"]
+      "enum": ["0.3"]
     },
 
     "generated": {
@@ -53,9 +53,7 @@
             "url": { "type": "string", "format": "uri" }
           }
         },
-        "termsOfService": { "type": "string", "format": "uri" },
-        "sandbox": { "type": "string", "format": "uri" },
-        "rateLimitDocs": { "type": "string", "format": "uri" }
+        "termsOfService": { "type": "string", "format": "uri" }
       }
     },
 
@@ -66,13 +64,12 @@
       "properties": {
         "openapi": { "type": "string", "format": "uri" },
         "arazzo": { "type": "string", "format": "uri" },
+        "asyncapi": { "type": "string", "format": "uri", "description": "AsyncAPI document for the API's event-driven surface (webhooks, streams)." },
         "docs": { "type": "string", "format": "uri" },
-        "auth": { "type": "string", "format": "uri", "description": "Human-readable auth setup documentation." },
         "authMd": { "type": "string", "format": "uri", "description": "URI to the API's auth.md — the machine-readable agent registration/credential standard." },
         "protectedResourceMetadata": { "type": "string", "format": "uri", "description": "URI to .well-known/oauth-protected-resource (RFC 9728)." },
         "changelog": { "type": "string", "format": "uri" },
         "status": { "type": "string", "format": "uri" },
-        "collection": { "type": "string", "format": "uri" },
         "agentTrust": { "type": "string", "format": "uri" }
       }
     },
@@ -138,6 +135,41 @@
               "warning": { "type": "string" }
             }
           }
+        },
+        "consistency": {
+          "type": "array",
+          "description": "Read-after-write and propagation behavior.",
+          "items": {
+            "type": "object",
+            "required": ["afterWrite", "note"],
+            "properties": {
+              "afterWrite": { "type": "string" },
+              "visibleIn": { "type": "string" },
+              "lagMs": { "type": "integer" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "pagination": {
+          "type": "object",
+          "description": "How to traverse list endpoints safely.",
+          "properties": {
+            "style": { "type": "string", "enum": ["cursor", "offset", "page", "linkHeader"] },
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "cursor": { "type": "string" },
+                "offset": { "type": "string" },
+                "page": { "type": "string" },
+                "pageSize": { "type": "string" }
+              }
+            },
+            "maxPageSize": { "type": "integer" },
+            "offsetCeiling": { "type": "integer" },
+            "cursorTtlMs": { "type": "integer" },
+            "stableOrder": { "type": "boolean" },
+            "note": { "type": "string" }
+          }
         }
       }
     },
@@ -152,7 +184,10 @@
         },
         "operationScopes": {
           "type": "object",
-          "description": "Maps an operation ('METHOD /path') to the OAuth scopes it requires.",
+          "description": "Maps an operation ('METHOD /path') to the OAuth scopes it requires. Keys MUST include the method.",
+          "propertyNames": {
+            "pattern": "^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) /"
+          },
           "additionalProperties": {
             "type": "array",
             "items": { "type": "string" }
@@ -199,12 +234,35 @@
           "type": "object",
           "properties": {
             "cooldownAfterFailureMs": { "type": "integer" },
-            "maxRetriesOnTimeout": { "type": "integer" },
-            "idempotencyKeyRequired": { "type": "boolean" }
+            "idempotencyKeyRequired": { "type": "boolean" },
+            "expectedLatencyMs": { "type": "integer" },
+            "timeoutRecommendedMs": { "type": "integer" }
+          }
+        },
+        "rateLimits": {
+          "type": "object",
+          "description": "API-wide quota model. docs points to prose; per-endpoint limits.callsPerMinute overrides sustainedPerMinute.",
+          "properties": {
+            "scope": { "type": "string", "enum": ["perKey", "perOrg", "perIp", "perEndpoint"] },
+            "docs": { "type": "string", "format": "uri", "description": "URI to rate limit documentation." },
+            "headers": {
+              "type": "object",
+              "properties": {
+                "limit": { "type": "string" },
+                "remaining": { "type": "string" },
+                "reset": { "type": "string" }
+              }
+            },
+            "sustainedPerMinute": { "type": "integer" },
+            "note": { "type": "string" }
           }
         },
         "endpoints": {
           "type": "object",
+          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "propertyNames": {
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+          },
           "additionalProperties": {
             "type": "object",
             "properties": {
@@ -218,7 +276,7 @@
                       "type": "string",
                       "enum": ["recentCall", "fieldPresent", "testsPassed"]
                     },
-                    "path": { "type": "string" },
+                    "operation": { "type": "string", "description": "'METHOD /path'." },
                     "withinMs": { "type": "integer" },
                     "field": { "type": "string" },
                     "collection": { "type": "string" }
@@ -248,7 +306,36 @@
                 "items": { "type": "string" }
               },
               "reversible": { "type": "boolean" },
-              "compensationPath": { "type": "string" }
+              "compensationOperation": { "type": "string", "description": "How to undo. 'METHOD /path'." },
+              "expectedLatencyMs": { "type": "integer" },
+              "timeoutRecommendedMs": { "type": "integer" },
+              "async": {
+                "type": "object",
+                "properties": {
+                  "pattern": { "type": "string", "enum": ["polling", "webhook"] },
+                  "statusOperation": { "type": "string" },
+                  "pollIntervalMs": { "type": "integer" },
+                  "terminalStates": { "type": "array", "items": { "type": "string" } },
+                  "giveUpAfterMs": { "type": "integer" }
+                }
+              },
+              "concurrency": {
+                "type": "object",
+                "description": "Optimistic locking requirements. Conflict-response semantics belong in failures.",
+                "properties": {
+                  "optimisticLocking": { "type": "boolean" },
+                  "header": { "type": "string" }
+                }
+              },
+              "sensitivity": {
+                "type": "object",
+                "properties": {
+                  "pii": { "type": "boolean" },
+                  "doNotLog": { "type": "array", "items": { "type": "string" } },
+                  "note": { "type": "string" }
+                }
+              },
+              "costNote": { "type": "string" }
             }
           }
         }
@@ -261,12 +348,17 @@
       "properties": {
         "global": {
           "type": "object",
+          "description": "Keyed by HTTP status code, or the reserved key 'timeout' for no-response handling.",
           "additionalProperties": {
             "$ref": "#/$defs/failureAction"
           }
         },
         "endpoints": {
           "type": "object",
+          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "propertyNames": {
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+          },
           "additionalProperties": {
             "type": "object",
             "additionalProperties": {
@@ -283,6 +375,10 @@
       "properties": {
         "endpoints": {
           "type": "object",
+          "description": "Keyed by 'METHOD /path' (canonical) or bare '/path' (all methods).",
+          "propertyNames": {
+            "pattern": "^((GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|QUERY) )?/"
+          },
           "additionalProperties": {
             "type": "object",
             "properties": {
@@ -398,6 +494,7 @@
         },
         "reportSchema": {
           "type": "object",
+          "description": "Declaration map: each value is a type NAME as a string (e.g. statusCode: 'integer'), not a typed value. See Open Question 4 (may become a JSON Schema object).",
           "properties": {
             "agentId": { "type": "string" },
             "endpoint": { "type": "string" },
@@ -482,7 +579,6 @@
         "doNotRetry": { "type": "boolean" },
         "failoverTo": { "type": "string" },
         "compensate": { "type": "boolean" },
-        "humanEscalate": { "type": "boolean" },
         "recoveryNote": { "type": "string" }
       }
     }
