@@ -9,6 +9,12 @@ This spec uses semantic versioning.
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Security Considerations and Trust Model** section in SPEC.md. Defines the file as advisory, API-authored, and untrusted by default; separates descriptive fields (safe to reason over) from imperative fields (require human approval or verification: `tooling.testRunner.*`, `failures[*].failoverTo`, `lifecycle.successor.agentContract`); names free-text fields as a prompt-injection surface; requires server-side enforcement of limits; cautions against `humanGates.onTimeout: proceed` on irreversible actions; clarifies that `signed` is not yet a verified-authenticity signal. Prose only — no schema changes.
+- `LICENSE` file (Apache 2.0). The license was previously stated in README/SPEC but the license text was not included in the repository.
+
 ## [0.2.0] — 2026-06-02
 
 Merges coauthor review feedback. Additive and backward compatible; existing 0.1.0 files remain valid.

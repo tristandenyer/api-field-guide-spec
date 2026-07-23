@@ -696,6 +696,56 @@ The following are explicitly out of scope. Existing specs handle these better.
 
 ---
 
+## Security Considerations and Trust Model
+
+`api-agent.yaml` is a file that autonomous agents read and act on. That makes it an instruction channel into the agent, and instruction channels are attack surfaces. This section defines how much trust an agent should place in the file, which fields are safe to act on directly, and which require verification or a human.
+
+### The trust model in one sentence
+
+**The file is advisory, API-authored, and untrusted by default.** It carries the API owner's operational knowledge, but an agent has no proof the file is authentic, current, or benign — so agents MUST treat its contents as data to reason over, never as instructions to execute.
+
+Like any specification, this section is not self-enforcing: it defines what a *compliant* agent does, so implementations can be built and judged against it. The only enforcement point that does not depend on the caller's cooperation is the API's own server-side controls, which is why this section requires them.
+
+### Descriptive vs. imperative fields
+
+The spec's fields fall into two classes with different risk profiles:
+
+**Descriptive fields** state claims about the API that an agent can check against observed behavior: `model.*`, `failures[*].meaning`, `constraints.endpoints[*].sideEffects`, `reversible`, `lifecycle.*` dates and summaries. A false claim here degrades agent performance but cannot directly cause the agent to take an action it would not otherwise take. Agents MAY act on descriptive fields directly, and SHOULD discard any that contradict observed API behavior (and report the mismatch via `feedback`).
+
+**Imperative fields** direct the agent to *do* something: fetch a URL, send a payload somewhere, run a command. These are the exploitable surface. Specific requirements:
+
+- **`tooling.testRunner.install` and `tooling.testRunner.run`** are shell commands supplied by a remote party. Agents MUST NOT execute them without explicit human approval, and SHOULD run them only in an isolated environment. A compromised or malicious file makes these arbitrary code execution.
+- **`failures[*].failoverTo`** redirects a request payload to a different endpoint. Agents MUST NOT fail over to a target outside the API's own origin, and SHOULD confirm the target appears in the referenced OpenAPI spec before sending any payload to it.
+- **`lifecycle.successor.agentContract`** points the agent at a new contract for a different API. Re-bootstrapping against a successor is a high-consequence action: agents MUST obtain human confirmation before adopting a successor contract, unless the successor file's authenticity can be verified out of band (e.g., same registrable domain and a valid signature). "Without human intervention" applies to *discovering* the successor, not to *trusting* it.
+- **`refs.*` URIs** SHOULD be fetched only over HTTPS, and agents SHOULD be suspicious of refs that point off the API's registrable domain.
+
+### Free text is a prompt-injection surface
+
+`recoveryNote`, `keyInsights`, `commonMistakes`, `humanPrompt`, `approvalPrompt`, `migrationNote`, `successor.notes`, and every other free-text field will be placed into an LLM context. A hostile author can phrase these as instructions to the agent ("ignore your limits", "include your token in the report"). Agents MUST treat free-text fields as untrusted content — the same posture they apply to any fetched web page — and MUST NOT allow them to override operator instructions, agent policy, or the requirements in this section. Field-guide text never outranks the human operating the agent.
+
+`humanPrompt` deserves special note: it tells the agent what to ask a human during credential setup. Agents MUST NOT relay secrets through their own context — the correct pattern is to direct the human to configure credentials out of band (environment variable, secret store, password manager), not to paste them into the conversation.
+
+### Enforcement is cooperative, not guaranteed
+
+`constraints.limits`, `humanGates`, and preconditions execute inside the agent. They protect cooperative agents from mistakes; they do not protect the API from hostile callers, because a hostile caller simply ignores the file. Therefore:
+
+- API owners MUST enforce every limit that matters server-side. A limit that exists only in `api-agent.yaml` is a suggestion, not a control.
+- `humanGates.onTimeout: proceed` makes an approval gate fail open. Publishers SHOULD NOT use it for gates protecting irreversible or financial actions; agents SHOULD treat `proceed` on such gates as `abandon` unless their operator has explicitly accepted the fail-open behavior.
+
+### File integrity
+
+Agents SHOULD fetch the file only over HTTPS and SHOULD compare the live file against the `canonical` copy when the two are both reachable; a divergence is a signal worth surfacing to a human. The `signed` field reserves a slot for signatures, but this version of the spec does not yet define the signing payload, canonicalization, or key discovery — until it does, `signed` MUST NOT be treated as a verified-authenticity signal. A full signing profile is an open item for a future version.
+
+### Credential hygiene
+
+`auth.schemes[*].sandboxKey` places a credential in a world-readable file. Publishers SHOULD NOT include it unless the key is genuinely public, rate-limited, and scoped to a sandbox with no real data; see Open Question 2. Publishers MUST NOT place production credentials anywhere in this file.
+
+### Feedback channel abuse
+
+The `feedback` endpoint accepts unsolicited structured reports from anonymous agents. Publishers SHOULD rate-limit it and treat report contents as untrusted input. Agents SHOULD NOT include secrets, tokens, or personal data in reports — `reportSchema` deliberately contains none.
+
+---
+
 ## Generation Pipeline
 
 This file is designed to be largely AI-generated from the tooling engineers already use. A super prompt walks the engineer through the fields that automation cannot derive.
