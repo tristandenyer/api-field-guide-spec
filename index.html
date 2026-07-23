@@ -450,6 +450,7 @@
     - <span class="s">"/orders/place is a proposal, not a charge."</span></button>
 <button type="button" class="fg-line" data-fg="consistency">  <span class="k">consistency:</span>
     - { <span class="k">afterWrite:</span> <span class="s">"POST /orders/place"</span>, <span class="k">visibleIn:</span> <span class="s">"GET /orders"</span>, <span class="k">lagMs:</span> <span class="s">2000</span> }</button>
+<button type="button" class="fg-line" data-fg="pagination">  <span class="k">pagination:</span> { <span class="k">style:</span> <span class="s">cursor</span>, <span class="k">cursorTtlMs:</span> <span class="s">300000</span>, <span class="k">stableOrder:</span> <span class="s">true</span> }</button>
 <span class="fg-dim"> </span>
 <span class="fg-dim"><span class="k">auth:</span></span>
 <button type="button" class="fg-line" data-fg="protocol">  <span class="k">protocol:</span> <span class="s">auth.md</span></button>
@@ -484,9 +485,14 @@
   <span class="k">status:</span> <span class="s">active</span>
   <span class="k">deprecatedEndpoints:</span>
     <span class="s">"/orders/direct"</span>: { <span class="k">replacement:</span> <span class="s">"/orders/place"</span>, <span class="k">sunsetDate:</span> <span class="s">2026-09-15</span> }</button>
+<button type="button" class="fg-line" data-fg="successor">  <span class="c"># when this API retires:</span>
+  <span class="k">successor:</span> { <span class="k">url:</span> <span class="s">https://api.example.com/v3</span>, <span class="k">agentContract:</span> <span class="s">https://api.example.com/v3/api-agent.yaml</span> }</button>
 <span class="fg-dim"> </span>
 <button type="button" class="fg-line" data-fg="feedback"><span class="k">feedback:</span>
   <span class="k">report:</span> <span class="s">https://api.example.com/agent-feedback</span></button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="sandbox"><span class="k">tooling:</span>
+  <span class="k">sandbox:</span> { <span class="k">url:</span> <span class="s">https://api.example.com/sandbox</span>, <span class="k">purpose:</span> <span class="s">"Test calls here before production."</span> }</button>
 <span class="fg-dim"> </span>
 <button type="button" class="fg-line" data-fg="memory"><span class="k">memory:</span>
   <span class="k">suggestPersist:</span> [<span class="s">canonical</span>, <span class="s">lifecycle.version</span>, <span class="s">model.keyInsights</span>]</button></pre>
@@ -588,6 +594,9 @@
     foverride:{p:"failures.endpoints \u2192 override",t:"The override that prevents double charges",a:"For this endpoint, silence is different: the order may already exist. Check the idempotency key before any retry.",w:"The global rule is right for reads and deadly for charges. Endpoint overrides encode exactly that judgment."},
     lifecycle:{p:"lifecycle",t:"What changed, what is dying, what replaces it",a:"The API is active; /orders/direct is deprecated with a named replacement and a sunset date. At full shutdown, a successor pointer names the next contract.",w:"This is the self-healing loop&rsquo;s backbone: version comparison tells an agent whether to adapt or to report the contract as stale."},
     feedback:{p:"feedback",t:"The report-back channel",a:"Where to file undocumented errors and contract mismatches, in a structured schema modeled on security.txt.",w:"One agent&rsquo;s failure becomes every agent&rsquo;s knowledge, but only if there is somewhere to send it."},
+    pagination:{p:"model.pagination",t:"How to walk a list without falling",a:"Lists paginate by cursor. Cursors expire after five minutes, and ordering stays stable during traversal, so a walk can be trusted end to end.",w:"Traversal rules live in no schema: cursor expiry, offset ceilings, order stability. Agents that guess at them skip records or read them twice."},
+    successor:{p:"lifecycle.successor",t:"The forwarding address",a:"When this API retires, the successor block names the replacement and its own field guide. The agent fetches the new contract and, with human confirmation, re-bootstraps against it.",w:"APIs die. A successor pointer turns a dead integration into a migration, and the canonical git copy keeps that pointer alive after the servers go dark."},
+    sandbox:{p:"tooling.sandbox",t:"Somewhere safe to practice",a:"A sandbox accepts the same calls without real side effects. Try the integration there before touching production.",w:"The purpose field matters as much as the URL. An agent needs to know when and why to use a connection, not merely that it exists."},
     memory:{p:"memory.suggestPersist",t:"What to write down for next time",a:"Persist the canonical address, the version you read, and the key insights to your memory store or AGENTS.md.",w:"Sessions end; the API relationship does not. Memory hints make the second visit cheaper than the first."}
   };
   var detail=document.getElementById("fg-detail");
