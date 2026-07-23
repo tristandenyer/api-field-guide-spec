@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <!-- Primary SEO -->
-<title>The API Field Guide (api-agent.yaml) — an operational contract for agent-operated APIs</title>
+<title>The API Field Guide (api-agent.yaml): an operational contract for agent-operated APIs</title>
 <meta name="description" content="api-agent.yaml is a draft RFC: a machine-readable operational contract that tells an AI agent how to authenticate, what to call, which errors are retryable, when to escalate to a human, and what changed. A companion to OpenAPI, Arazzo, MCP, and auth.md.">
 <meta name="keywords" content="api-agent.yaml, API Field Guide, agent-operated APIs, AI agents, agentic API, operational contract, OpenAPI, Arazzo, MCP, Model Context Protocol, auth.md, agent authentication, OAuth scopes, idempotency, human-in-the-loop, API lifecycle, RFC, agent tooling, LLM agents, autonomous agents">
 <meta name="author" content="Tristan Denyer">
@@ -17,11 +17,11 @@
 <!-- Open Graph (LinkedIn, Slack, Discord, Facebook) -->
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="The API Field Guide">
-<meta property="og:title" content="The API Field Guide (api-agent.yaml) — an operational contract for agent-operated APIs">
+<meta property="og:title" content="The API Field Guide (api-agent.yaml): an operational contract for agent-operated APIs">
 <meta property="og:description" content="A draft RFC: the machine-readable layer that tells an AI agent how to safely operate an API it has never seen before. Composes with OpenAPI, Arazzo, MCP, and auth.md.">
 <meta property="og:url" content="https://tristandenyer.github.io/api-field-guide-spec/">
 <meta property="og:image" content="https://tristandenyer.github.io/api-field-guide-spec/og.png">
-<meta property="og:image:alt" content="The API Field Guide — a field manual cover for api-agent.yaml">
+<meta property="og:image:alt" content="The API Field Guide: a field manual cover for api-agent.yaml">
 <meta property="og:locale" content="en_US">
 
 <!-- Twitter / X card -->
@@ -29,7 +29,7 @@
 <meta name="twitter:title" content="The API Field Guide (api-agent.yaml)">
 <meta name="twitter:description" content="The machine-readable operational contract that tells an AI agent how to safely operate an API it has never seen before. Draft RFC, open for comment.">
 <meta name="twitter:image" content="https://tristandenyer.github.io/api-field-guide-spec/og.png">
-<meta name="twitter:image:alt" content="The API Field Guide — a field manual cover for api-agent.yaml">
+<meta name="twitter:image:alt" content="The API Field Guide: a field manual cover for api-agent.yaml">
 
 <!-- Inline SVG favicon (kraft 'AF' field-guide mark; no external file) -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23d9cdb4'/%3E%3Crect x='3' y='3' width='26' height='26' rx='2' fill='none' stroke='%23823c1b' stroke-width='2'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='13' font-weight='700' text-anchor='middle' fill='%232b2418'%3EAF%3C/text%3E%3C/svg%3E">
@@ -41,7 +41,7 @@
   "@type": "TechArticle",
   "headline": "The API Field Guide (api-agent.yaml): an operational contract for agent-operated APIs",
   "name": "The API Field Guide",
-  "alternativeHeadline": "api-agent.yaml — the machine-readable operational contract for AI agents",
+  "alternativeHeadline": "api-agent.yaml: the machine-readable operational contract for AI agents",
   "description": "A draft RFC defining api-agent.yaml, a machine-readable file an API publishes so an AI agent can safely operate it: authentication and scopes, preconditions, retryable failures, human-approval gates, compensation, lifecycle and deprecation, and a feedback channel. Composes with OpenAPI, Arazzo, MCP, and auth.md.",
   "inLanguage": "en",
   "url": "https://tristandenyer.github.io/api-field-guide-spec/",
@@ -81,7 +81,7 @@
 
 <style>
   /* ───────────────────────────────────────────────
-     THE API FIELD GUIDE — kraft field-manual styling
+     THE API FIELD GUIDE: kraft field-manual styling
      Single file. System fonts. No external assets.
      ─────────────────────────────────────────────── */
   :root{
@@ -99,14 +99,14 @@
     --max:46rem;
   }
   *{box-sizing:border-box}
-  /* text selection — light rust tint instead of browser blue */
+  /* text selection: light rust tint instead of browser blue */
   ::selection{background:rgba(130,60,27,.22); color:var(--ink)}
   ::-moz-selection{background:rgba(130,60,27,.22); color:var(--ink)}
   html{-webkit-text-size-adjust:100%}
   body{
     margin:0; color:var(--ink);
     background-color:var(--paper);
-    /* subtle paper grain — pure CSS, very faint */
+    /* subtle paper grain: pure CSS, very faint */
     background-image:
       radial-gradient(circle at 20% 15%, rgba(120,100,60,.05) 0 1px, transparent 1px),
       radial-gradient(circle at 70% 60%, rgba(120,100,60,.04) 0 1px, transparent 1px),
@@ -136,13 +136,13 @@
     font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Courier New",monospace;
   }
 
-  /* ── HERO — the cover ── */
+  /* ── HERO: the cover ── */
   header.hero{
     position:relative;
     padding:3rem 0 2.4rem;
     margin-bottom:.5rem;
   }
-  /* dotted field-guide rule — a row of ink dots, like an index leader */
+  /* dotted field-guide rule: a row of ink dots, like an index leader */
   .dot-rule{
     height:5px; margin:0;
     background-image:radial-gradient(var(--line-dark) 1.6px, transparent 1.7px);
@@ -287,6 +287,43 @@
     color:var(--paper); background:var(--rust); border-radius:2px; padding:.25rem .6rem;
   }
 
+  /* ── interactive glance ── */
+  .fg-explore{margin:1.2rem 0}
+  @media(min-width:1100px){
+    .fg-explore{
+      display:grid; grid-template-columns:minmax(0,1fr) 21rem; gap:1.3rem; align-items:start;
+      width:min(72rem, calc(100vw - 3rem)); margin-left:50%; transform:translateX(-50%);
+    }
+    .fg-detail{position:sticky; top:1rem}
+  }
+  .fg-code{margin:0}
+  .fg-line{
+    display:block; width:100%; text-align:left; white-space:pre;
+    background:none; border:0; border-left:3px solid transparent;
+    color:inherit; font:inherit; padding:.07rem .5rem .07rem .55rem; margin:0;
+    cursor:pointer; border-radius:0 2px 2px 0;
+  }
+  .fg-line:hover{background:rgba(227,176,122,.12); border-left-color:var(--line-dark)}
+  .fg-line[aria-selected="true"]{background:rgba(227,176,122,.17); border-left-color:#e3b07a}
+  .fg-line:focus-visible{outline:2px solid #e3b07a; outline-offset:-2px}
+  .fg-dim{display:block; padding:.07rem .5rem .07rem .55rem; white-space:pre; opacity:.75}
+  .fg-detail{
+    background:var(--paper-2); border:1px solid var(--line-dark); border-radius:3px;
+    padding:1rem 1.15rem 1.1rem; box-shadow:2px 2px 0 rgba(140,122,89,.45);
+  }
+  @media(max-width:1099px){.fg-detail{margin-top:1rem}}
+  .fg-kicker{
+    font-family:ui-monospace,Menlo,monospace; font-size:.62rem; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--olive); display:block; margin-bottom:.4rem;
+    border-bottom:1px solid var(--line); padding-bottom:.35rem;
+  }
+  .fg-detail h3{margin:0 0 .3rem; font-size:1.05rem; letter-spacing:-.01em}
+  .fg-detail p{margin:.25rem 0 .5rem; font-size:.92rem; line-height:1.5}
+  .fg-label{
+    font-family:ui-monospace,Menlo,monospace; font-size:.6rem; letter-spacing:.13em;
+    text-transform:uppercase; color:var(--ink-soft); display:block; margin-top:.55rem;
+  }
+
   /* ── PRINT / PDF: use the full page width, drop the reading column ── */
   @media print{
     /* full-bleed content: remove the 46rem cap, use the whole printable area */
@@ -323,6 +360,9 @@
     /* don't print the now-redundant inline-code link tails inside <pre> */
     pre a[href^="http"]::after{content:""}
     .skip-link{display:none}
+    .fg-detail{display:none}
+    .fg-line{border-left:none}
+    .fg-explore{display:block; width:auto; margin-left:0; transform:none}
   }
 </style>
 </head>
@@ -362,10 +402,11 @@
     <div class="grid">
       <div class="card">
         <h3>What agents can lean on today</h3>
-        <p><strong>OpenAPI / GraphQL / gRPC</strong>: the interface shape, meaning what operations and data exist.</p>
-        <p><strong>Arazzo</strong>: designed workflows.</p>
+        <p><strong>OpenAPI / GraphQL / gRPC / AsyncAPI</strong>: the interface shape: the operations, data, and events that exist.</p>
+        <p><strong>Arazzo / agents.json</strong>: designed workflow sequences.</p>
         <p><strong>MCP</strong>: tools exposed to agents.</p>
         <p><strong>auth.md</strong>: how an agent registers and authenticates.</p>
+        <p><strong>AP2 / x402</strong>: agent payments and per-call metering.</p>
       </div>
       <div class="card">
         <h3>What's still missing</h3>
@@ -389,51 +430,86 @@
       <li><b>What changed</b><span>Version diffs, deprecation forwarding, sunset notices that point to a successor.</span></li>
       <li><b>What to say</b><span>A feedback channel, modeled on security.txt, so agents report problems back to the owner.</span></li>
     </ul>
+    <div class="callout">A typical field guide runs <strong>300 to 1,500 tokens</strong>, less than a single failed call-and-retry cycle costs an agent. Every section is optional. A quarter-filled file is a normal file, and agents read only the sections the task at hand requires.</div>
   </section>
 
   <section aria-labelledby="sec-glance">
     <h2 id="sec-glance" data-no="03">A glance at the file</h2>
-    <p class="muted">Trimmed for readability. The full schema is in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec</a>.</p>
-<pre><span class="c"># served from /.well-known/api-agent.yaml</span>
-<span class="k">apiAgent:</span> <span class="s">"0.3"</span>
-<span class="k">refs:</span>
+    <p class="muted">Every line below is clickable. The field note beside the file explains what each line tells an agent and why it exists, which mirrors the spec's own philosophy: <em>context arrives when the agent needs it, rather than all at once.</em> Full schema in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec</a>.</p>
+    <div class="fg-explore">
+<pre class="fg-code"><span class="fg-dim c"># served from /.well-known/api-agent.yaml (click any line)</span>
+<button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.3"</span></button>
+<button type="button" class="fg-line" data-fg="canonical"><span class="k">canonical:</span> <span class="s">https://github.com/example/api-contracts/api-agent.yaml</span></button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="refs"><span class="k">refs:</span>
   <span class="k">openapi:</span> <span class="s">https://api.example.com/openapi.yaml</span>
-  <span class="k">authMd:</span>  <span class="s">https://api.example.com/.well-known/auth.md</span>
-
-<span class="k">auth:</span>
-  <span class="k">protocol:</span> <span class="s">auth.md</span>             <span class="c"># registration lives in auth.md</span>
-  <span class="k">operationScopes:</span>             <span class="c"># scopes bound per operation</span>
-    <span class="s">"POST /orders/place"</span>: [<span class="s">orders:write</span>]
-
-<span class="k">constraints:</span>
+  <span class="k">authMd:</span>  <span class="s">https://api.example.com/.well-known/auth.md</span></button>
+<span class="fg-dim"> </span>
+<span class="fg-dim"><span class="k">model:</span></span>
+<button type="button" class="fg-line" data-fg="keyInsights">  <span class="k">keyInsights:</span>
+    - <span class="s">"/orders/place is a proposal, not a charge."</span></button>
+<button type="button" class="fg-line" data-fg="consistency">  <span class="k">consistency:</span>
+    - { <span class="k">afterWrite:</span> <span class="s">"POST /orders/place"</span>, <span class="k">visibleIn:</span> <span class="s">"GET /orders"</span>, <span class="k">lagMs:</span> <span class="s">2000</span> }</button>
+<span class="fg-dim"> </span>
+<span class="fg-dim"><span class="k">auth:</span></span>
+<button type="button" class="fg-line" data-fg="protocol">  <span class="k">protocol:</span> <span class="s">auth.md</span></button>
+<button type="button" class="fg-line" data-fg="operationScopes">  <span class="k">operationScopes:</span>
+    <span class="s">"POST /orders/place"</span>: [<span class="s">orders:write</span>]</button>
+<span class="fg-dim"> </span>
+<span class="fg-dim"><span class="k">constraints:</span></span>
+<span class="fg-dim">  <span class="k">endpoints:</span></span>
+<span class="fg-dim">    <span class="s">"POST /orders/place"</span>:</span>
+<button type="button" class="fg-line" data-fg="preconditions">      <span class="k">preconditions:</span> [{ <span class="k">type:</span> <span class="s">recentCall</span>, <span class="k">operation:</span> <span class="s">"POST /orders/preflight"</span>, <span class="k">withinMs:</span> <span class="s">5000</span> }]</button>
+<button type="button" class="fg-line" data-fg="reversible">      <span class="k">reversible:</span> <span class="s">true</span>
+      <span class="k">compensationOperation:</span> <span class="s">"POST /orders/{id}/cancel"</span></button>
+<button type="button" class="fg-line" data-fg="sensitivity">      <span class="k">sensitivity:</span> { <span class="k">pii:</span> <span class="s">true</span>, <span class="k">doNotLog:</span> [<span class="s">paymentMethod</span>] }</button>
+<span class="fg-dim">    <span class="s">"POST /orders/queue"</span>:</span>
+<button type="button" class="fg-line" data-fg="async">      <span class="k">async:</span> { <span class="k">pattern:</span> <span class="s">polling</span>, <span class="k">statusOperation:</span> <span class="s">"GET /orders/{id}/status"</span>, <span class="k">pollIntervalMs:</span> <span class="s">5000</span> }</button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="humanGates"><span class="k">humanGates:</span>
   <span class="k">endpoints:</span>
     <span class="s">"POST /orders/place"</span>:
-      <span class="k">preconditions:</span>
-        - { <span class="k">type:</span> <span class="s">recentCall</span>, <span class="k">operation:</span> <span class="s">"POST /orders/preflight"</span>, <span class="k">withinMs:</span> <span class="s">5000</span> }
-      <span class="k">reversible:</span> <span class="s">true</span>
-      <span class="k">compensationOperation:</span> <span class="s">"POST /orders/{id}/cancel"</span>
-
-<span class="k">humanGates:</span>
-  <span class="k">endpoints:</span>
+      <span class="k">conditions:</span> [{ <span class="k">field:</span> <span class="s">amount</span>, <span class="k">operator:</span> <span class="s">gt</span>, <span class="k">value:</span> <span class="s">50</span> }]</button>
+<span class="fg-dim"> </span>
+<span class="fg-dim"><span class="k">failures:</span></span>
+<span class="fg-dim">  <span class="k">global:</span></span>
+<button type="button" class="fg-line" data-fg="ftimeout">    <span class="k">"timeout":</span> { <span class="k">action:</span> <span class="s">retry</span>, <span class="k">maxRetries:</span> <span class="s">2</span> }</button>
+<button type="button" class="fg-line" data-fg="f429">    <span class="k">"429":</span>     { <span class="k">action:</span> <span class="s">backoff</span>, <span class="k">retryAfterHeader:</span> <span class="s">true</span> }</button>
+<button type="button" class="fg-line" data-fg="f402">    <span class="k">"402":</span>     { <span class="k">action:</span> <span class="s">humanEscalate</span>, <span class="k">doNotRetry:</span> <span class="s">true</span> }</button>
+<button type="button" class="fg-line" data-fg="foverride">  <span class="k">endpoints:</span>
     <span class="s">"POST /orders/place"</span>:
-      <span class="k">conditions:</span>
-        - { <span class="k">field:</span> <span class="s">amount</span>, <span class="k">operator:</span> <span class="s">gt</span>, <span class="k">value:</span> <span class="s">50</span> }
+      <span class="k">"timeout":</span> { <span class="k">action:</span> <span class="s">checkIdempotency</span> }</button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="lifecycle"><span class="k">lifecycle:</span>
+  <span class="k">status:</span> <span class="s">active</span>
+  <span class="k">deprecatedEndpoints:</span>
+    <span class="s">"/orders/direct"</span>: { <span class="k">replacement:</span> <span class="s">"/orders/place"</span>, <span class="k">sunsetDate:</span> <span class="s">2026-09-15</span> }</button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="feedback"><span class="k">feedback:</span>
+  <span class="k">report:</span> <span class="s">https://api.example.com/agent-feedback</span></button>
+<span class="fg-dim"> </span>
+<button type="button" class="fg-line" data-fg="memory"><span class="k">memory:</span>
+  <span class="k">suggestPersist:</span> [<span class="s">canonical</span>, <span class="s">lifecycle.version</span>, <span class="s">model.keyInsights</span>]</button></pre>
+      <aside class="fg-detail" id="fg-detail" aria-live="polite"></aside>
+    </div>
+  </section>
 
-<span class="k">failures:</span>
-  <span class="k">global:</span>
-    <span class="k">"429":</span>     { <span class="k">action:</span> <span class="s">backoff</span>, <span class="k">retryAfterHeader:</span> <span class="s">true</span> }
-    <span class="k">"timeout":</span> { <span class="k">action:</span> <span class="s">retry</span>, <span class="k">maxRetries:</span> <span class="s">2</span> }
-    <span class="k">"403":</span>     { <span class="k">action:</span> <span class="s">humanEscalate</span>, <span class="k">doNotRetry:</span> <span class="s">true</span> }
-
-<span class="k">lifecycle:</span>
-  <span class="k">changeSummary:</span> <span class="s">"Preflight is now required before place."</span>
-
-<span class="k">feedback:</span>
-  <span class="k">report:</span> <span class="s">https://api.example.com/agent-feedback</span></pre>
+  <section aria-labelledby="sec-loop">
+    <h2 id="sec-loop" data-no="04">The self-healing loop</h2>
+    <p class="lead">The sections above are not independent features. Together they form a closed loop between agents and API owners, and that loop is the reason the file exists.</p>
+    <ul class="layers">
+      <li><b>Detect</b><span>An agent hits behavior the contract did not predict: an undocumented error, a dead endpoint, a mismatched response.</span></li>
+      <li><b>Re-fetch</b><span>It re-pulls the field guide with a conditional request (an unchanged file costs almost nothing), falling back to the canonical git copy if the API is dark.</span></li>
+      <li><b>Compare</b><span><code class="inline">lifecycle.version</code> against the version it persisted last visit.</span></li>
+      <li><b>Adapt or report</b><span>Version changed &rarr; migrate using breaking-change notes, replacements, or the successor contract. Unchanged &rarr; file a <code class="inline">stale_contract</code> report via <code class="inline">feedback</code>.</span></li>
+      <li><b>Regenerate</b><span>The API owner feeds accumulated reports back through the generation pipeline and republishes.</span></li>
+      <li><b>Benefit</b><span>Every subsequent agent gets the corrected contract.</span></li>
+    </ul>
+    <div class="callout">One agent's failure becomes every agent's knowledge. Agents stop being passive consumers of stale docs and become the sensing layer that keeps the contract true.</div>
   </section>
 
   <section aria-labelledby="sec-fits">
-    <h2 id="sec-fits" data-no="04">How it fits with what exists</h2>
+    <h2 id="sec-fits" data-no="05">How it fits with what exists</h2>
     <p>The Field Guide is additive by design. Every section references a source of truth rather than duplicating it.</p>
     <table>
       <thead><tr><th>Spec</th><th>Covers</th><th>The Field Guide adds</th></tr></thead>
@@ -443,20 +519,29 @@
         <tr><td>auth.md</td><td>How an agent registers &amp; gets credentials</td><td>How a credentialed agent operates safely, with scopes per operation and auth-failure recovery</td></tr>
         <tr><td>MCP</td><td>Tool advertisement to agents</td><td>The API-side contract, from API to agent</td></tr>
         <tr><td>security.txt</td><td>Vulnerability disclosure</td><td>A runtime channel for reporting operational contract failures</td></tr>
+        <tr><td>AsyncAPI</td><td>Event-driven interface shapes</td><td>Latency, consistency lag, pagination, polling cadence: behavior no schema captures</td></tr>
+        <tr><td>agents.json</td><td>Flows &amp; links over OpenAPI</td><td>When <em>not</em> to call, and what to do when calls fail</td></tr>
+        <tr><td>AP2 / x402</td><td>Signed payment mandates; per-call HTTP 402 payments</td><td>humanGates declare when approval is needed; the failure taxonomy says what a 402 means on this API</td></tr>
       </tbody>
     </table>
   </section>
 
   <section aria-labelledby="sec-find">
-    <h2 id="sec-find" data-no="05">How an agent finds it</h2>
+    <h2 id="sec-find" data-no="06">How an agent finds it</h2>
     <p>An agent that knows only the domain looks first at a predictable location, following the same convention as <code class="inline">security.txt</code>:</p>
     <pre><span class="s">https://api.example.com/.well-known/api-agent.yaml</span></pre>
     <p>APIs serving multiple live versions may also publish one next to a versioned surface (<code class="inline">/v2/api-agent.yaml</code>). A <code class="inline">canonical</code> address inside the file points to a git-committed copy that survives deployment changes, deprecation, and full shutdown, so the path to a successor API outlives the live endpoint.</p>
   </section>
 
+  <section aria-labelledby="sec-trust">
+    <h2 id="sec-trust" data-no="07">Built skeptical</h2>
+    <p>The spec pairs its fields with a trust model. The file is <strong>advisory, API-authored, and untrusted by default</strong>: descriptive fields (semantics, gotchas, error meanings) are safe to reason over and checkable against observed behavior; imperative fields (run this command, adopt this successor) require human approval or out-of-band verification. Free text is treated as a prompt-injection surface, and field-guide text never outranks the human operating the agent.</p>
+    <p>And because compliance is cooperative, the spec requires what it cannot enforce: every limit that matters must also be enforced server-side or at a gateway. Declared limits protect cooperative agents from mistakes; servers protect the API from everyone else. Full text in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec&rsquo;s Security Considerations</a>.</p>
+  </section>
+
   <section aria-labelledby="sec-why">
-    <h2 id="sec-why" data-no="06">Why it matters</h2>
-    <p class="lead">The future isn't a smarter agent guessing its way through a passive API. It's an API that briefs the agent up front: how to authenticate and what to call, what not to do, how to recover, and when to escalate. It says what changed since last time, and it gives the agent a way to report back when reality doesn't match the contract.</p>
+    <h2 id="sec-why" data-no="08">Why it matters</h2>
+    <p class="lead">The future is not a smarter agent guessing its way through a passive API. It is an API that briefs the agent before the first call: how to authenticate and what to call, what not to do, how to recover, and when to escalate. It says what changed since last time, and it gives the agent a way to report back when reality doesn't match the contract.</p>
     <div class="grid" style="margin-top:1.4rem">
       <div class="card"><h3>OpenAPI</h3><p>helps agents <strong>call</strong> an API.</p></div>
       <div class="card"><h3>auth.md</h3><p>helps agents <strong>get access</strong>.</p></div>
@@ -473,14 +558,56 @@
     <p><span class="status">Draft RFC v0.3 · open for public comment</span></p>
     <p>Proposed by Tristan Denyer as a companion project for a CFP submission for AI Engineer World's Fair 2026. The community is invited to review, challenge, and improve it.</p>
     <p>
-      <a href="SPEC.md">Read the full spec</a> ·
-      <a href="README.md">README</a> ·
-      <a href="examples/orders-api.api-agent.yaml">Example file</a> ·
+      <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">Read the full spec</a> ·
+      <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/README.md">README</a> ·
+      <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/orders-api.api-agent.yaml">Example file</a> ·
       <a href="https://github.com/tristandenyer/api-field-guide-spec">GitHub</a>
     </p>
     <p class="foot-no">The API Field Guide · Field Manual No. 001 · Apache 2.0</p>
   </div>
 </footer>
 
+<script>
+(function(){
+  var FG = {
+    apiAgent:{p:"apiAgent",t:"Spec version handshake",a:"Which version of the field-guide schema this file follows, so the agent knows which fields can exist before it parses further.",w:"Contracts drift. A version pin means an agent never guesses at semantics that changed underneath it."},
+    canonical:{p:"canonical",t:"The address that outlives the API",a:"A git-committed copy of this file that survives deploys, deprecation, and full shutdown. Persist it, and check it when the live endpoint goes dark.",w:"Discovery breaks exactly when the contract matters most: at migration and at sunset. The canonical copy is the forwarding address."},
+    refs:{p:"refs",t:"Pointers, not copies",a:"Where the OpenAPI spec, auth.md, and other sources of truth live. Fetch and reason over them alongside this file.",w:"The field guide is additive by design. It indexes what exists and adds only what nothing else covers, so there is no duplicated content to drift out of sync."},
+    keyInsights:{p:"model.keyInsights",t:"First-week-on-the-job knowledge",a:"Facts that are true but written in no schema: here, that placing an order charges nobody until it is confirmed.",w:"This is what a senior engineer tells you across the desk. Without it, agents learn by making the mistake."},
+    consistency:{p:"model.consistency",t:"Read-after-write lag, stated plainly",a:"A created order can take up to 2 seconds to appear in list results. Verify through GET /orders/{id} rather than concluding failure and retrying.",w:"The classic agent trap: write succeeds, verification read misses it, agent retries, customer charged twice. Declaring the lag turns a duplicate-write bug into a two-second wait."},
+    protocol:{p:"auth.protocol",t:"Who governs registration",a:"Credentials come through auth.md; the agent fetches refs.authMd to register. This file only covers how to operate once credentialed.",w:"Agent registration already has a standard. The field guide binds it to operations instead of reinventing it."},
+    operationScopes:{p:"auth.operationScopes",t:"Scopes bound to operations",a:"Exactly which OAuth scope each call needs. Check before calling; request the missing scope on a 403 instead of flailing.",w:"Scheme-level scope prose makes agents guess. A per-operation map makes a 403 a solvable problem, not a dead end."},
+    preconditions:{p:"constraints \u2192 preconditions",t:"What must happen first",a:"Do not call place without a successful preflight in the last 5 seconds. The rule is machine-checkable before the call is made.",w:"Call-order rules live in docs prose today, and agents skip prose. This is the rule in a form they cannot skip."},
+    reversible:{p:"constraints \u2192 reversibility",t:"The undo button",a:"This call can be compensated: POST /orders/{id}/cancel unwinds it. Reversibility changes how much risk the agent may take.",w:"Knowing that an action can be undone, and exactly how, is the difference between safe autonomy and a one-way door."},
+    sensitivity:{p:"constraints \u2192 sensitivity",t:"Data-handling rules for the agent itself",a:"Responses contain PII. Never write paymentMethod to logs, memory stores, or feedback reports.",w:"Agents log everything by default. The API is the right party to say which fields must never leave the response context."},
+    async:{p:"constraints \u2192 async",t:"A structure for long-running calls",a:"Queue processing is asynchronous: poll GET /orders/{id}/status every 5 seconds until a terminal state, and give up gracefully if it drags on.",w:"Left to improvise, agents poll badly: too fast, too long, or forever. Cadence and give-up rules should come from the API, not a guess."},
+    humanGates:{p:"humanGates",t:"When a human must say yes",a:"Orders above $50 stop and wait for human approval. The condition is a deterministic predicate that the agent evaluates before making the call.",w:"Autonomy needs brakes the agent can see. Declared thresholds beat discovered ones, and for payments an AP2 mandate can carry the proof."},
+    ftimeout:{p:"failures.global \u2192 timeout",t:"Retry policy for silence",a:"No response in time? Retry twice, briefly spaced. All retry policy, for status codes and timeouts alike, lives in this one section.",w:"Timeouts have no status code, so this knowledge had no home in any schema. Now it has one, with one precedence rule."},
+    f429:{p:"failures.global \u2192 429",t:"Back off like you mean it",a:"Rate limited: back off and honor Retry-After rather than hammering the API.",w:"Without declared behavior, agents retry-storm and get their keys banned. The fix costs one line."},
+    f402:{p:"failures.global \u2192 402",t:"This call costs money",a:"A 402 means payment is required (x402). Never pay without an approved budget or a valid mandate; escalate with the quoted price instead.",w:"Agents will meet per-call payments everywhere soon. The contract should say up front what a price quote means here, and who decides."},
+    foverride:{p:"failures.endpoints \u2192 override",t:"The override that prevents double charges",a:"For this endpoint, silence is different: the order may already exist. Check the idempotency key before any retry.",w:"The global rule is right for reads and deadly for charges. Endpoint overrides encode exactly that judgment."},
+    lifecycle:{p:"lifecycle",t:"What changed, what is dying, what replaces it",a:"The API is active; /orders/direct is deprecated with a named replacement and a sunset date. At full shutdown, a successor pointer names the next contract.",w:"This is the self-healing loop&rsquo;s backbone: version comparison tells an agent whether to adapt or to report the contract as stale."},
+    feedback:{p:"feedback",t:"The report-back channel",a:"Where to file undocumented errors and contract mismatches, in a structured schema modeled on security.txt.",w:"One agent&rsquo;s failure becomes every agent&rsquo;s knowledge, but only if there is somewhere to send it."},
+    memory:{p:"memory.suggestPersist",t:"What to write down for next time",a:"Persist the canonical address, the version you read, and the key insights to your memory store or AGENTS.md.",w:"Sessions end; the API relationship does not. Memory hints make the second visit cheaper than the first."}
+  };
+  var detail=document.getElementById("fg-detail");
+  var lines=document.querySelectorAll(".fg-line");
+  function render(key){
+    var d=FG[key]; if(!d||!detail) return;
+    detail.innerHTML='<span class="fg-kicker">'+d.p+'</span><h3>'+d.t+'</h3>'+
+      '<span class="fg-label">Tells the agent</span><p>'+d.a+'</p>'+
+      '<span class="fg-label">Why it exists</span><p>'+d.w+'</p>';
+  }
+  function select(btn){
+    lines.forEach(function(b){b.setAttribute("aria-selected", b===btn ? "true" : "false");});
+    render(btn.getAttribute("data-fg"));
+  }
+  lines.forEach(function(b){
+    b.setAttribute("aria-selected","false");
+    b.addEventListener("click",function(){select(b);});
+  });
+  if(lines.length) select(lines[0]);
+})();
+</script>
 </body>
 </html>
