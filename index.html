@@ -59,7 +59,7 @@
   },
   "datePublished": "2026-05-30",
   "dateModified": "2026-07-22",
-  "version": "0.3",
+  "version": "0.4",
   "keywords": "api-agent.yaml, agent-operated APIs, AI agents, operational contract, OpenAPI, Arazzo, MCP, auth.md, agent authentication, human-in-the-loop, API lifecycle, RFC",
   "about": [
     { "@type": "Thing", "name": "AI agents" },
@@ -430,7 +430,7 @@
       <span>Field Manual · Agent Operations</span>
       <span>July 2026</span>
     </div>
-    <div><span class="eyebrow">Edition v0.3</span></div>
+    <div><span class="eyebrow">Edition v0.4</span></div>
     <h1>The API Field Guide</h1>
     <p class="tagline">A pocket reference for the field (if your agent had pockets). It shows an AI agent how to work an API it has never seen before, safely and to completion.</p>
 <pre class="hero-file"><span class="c"># the artifact, published at the API's /.well-known location</span>
@@ -492,7 +492,7 @@
     <div class="fg-explore">
       <p class="fg-mobile-hint">Mobile users, tap a line to see its purpose.</p>
 <pre class="fg-code"><span class="fg-dim c"># served from /.well-known/api-agent.yaml (click any line)</span>
-<button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.3"</span></button>
+<button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.4"</span></button>
 <button type="button" class="fg-line" data-fg="canonical"><span class="k">canonical:</span> <span class="s">https://github.com/example/api-contracts/api-agent.yaml</span></button>
 <span class="fg-dim"> </span>
 <button type="button" class="fg-line" data-fg="refs"><span class="k">refs:</span>
@@ -592,6 +592,7 @@
     <p>An agent that knows only the domain looks first at a predictable location, following the same convention as <code class="inline">security.txt</code>:</p>
     <pre><span class="s">https://api.example.com/.well-known/api-agent.yaml</span></pre>
     <p>APIs serving multiple live versions may also publish one next to a versioned surface (<code class="inline">/v2/api-agent.yaml</code>). A <code class="inline">canonical</code> address inside the file points to a git-committed copy that survives deployment changes, deprecation, and full shutdown, so the path to a successor API outlives the live endpoint.</p>
+    <p><strong>New in v0.4 — the directory form.</strong> APIs routinely live on origins their owners don&rsquo;t brand: vendor gateway domains, dedicated API subdomains, acquisition-era hosts. A root-domain <code class="inline">api-agent.yaml</code> can now be a thin <code class="inline">apis</code> index &mdash; name, base URL, field-guide address per API &mdash; pointing agents to every API an organization runs, wherever it lives. Directories are hints, never authorities: a field guide speaks for an API only when it is served from that API&rsquo;s own origin, so an agent confirms every pointer there before trusting it &mdash; the same bidirectional handshake that secures app&ndash;site association files.</p>
   </section>
 
   <section aria-labelledby="sec-trust">
@@ -616,7 +617,7 @@
 
 <footer>
   <div class="wrap">
-    <p><span class="status">Draft RFC v0.3 · open for public comment</span></p>
+    <p><span class="status">Draft RFC v0.4 · open for public comment</span></p>
     <p>Proposed by Tristan Denyer, directly to the community. Review it, challenge it, and improve it.</p>
     <p>
       <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">Read the full spec</a> ·

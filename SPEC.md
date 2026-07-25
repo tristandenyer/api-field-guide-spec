@@ -1,10 +1,10 @@
-# api-agent.yaml — Specification v0.3
+# api-agent.yaml — Specification v0.4
 
 **Status:** Draft RFC — open for public comment
 **Proposed by:** Tristan Denyer
 **Repository:** https://github.com/tristandenyer/api-field-guide-spec
 **License:** Apache 2.0
-**Last updated:** July 22, 2026
+**Last updated:** July 25, 2026
 
 ---
 
@@ -118,13 +118,34 @@ An agent that knows any API base URL resolves the file using this order:
 
 5. **Canonical (durable):** The `canonical` field inside the file points to a git-committed copy that persists through deployment changes and shutdown. Agents that have previously read the file SHOULD cache this address and persist it to their memory store or project `AGENTS.md`.
 
+### Authority: origin-anchored, everything else is a hint
+
+Discovery answers "where is the file?" Authority answers "may an agent trust what it says about this API?" The two are not the same, because field guides can be found in many places — registries, git mirrors, root-domain directories — while APIs routinely live on origins their owners do not brand: API-gateway vendor domains (`*.execute-api.{region}.amazonaws.com`, `*.azure-api.net`), dedicated API domains, or acquisition-era hosts.
+
+The rule:
+
+> A field guide is **authoritative** for a base URL only when it is reachable through that API's own origin: the well-known location on the API's domain (mechanism 1), the path-append location (mechanism 2), or a `Link` header served by the API itself (mechanism 3). A field guide found anywhere else is a **discovery hint**. An agent MUST confirm a hint by fetching the field guide from the API's own origin before treating its contents as the API owner's guidance.
+
+This is the bidirectional model proven by Apple's `apple-app-site-association` and Android's `assetlinks.json`: a claim about an origin is trusted only when that origin corroborates it. A directory on `evil.example` pointing at `api.victim.example` gains nothing — the victim's origin will not serve a corroborating file.
+
+Two consequences:
+
+- **Subdomains are distinct origins.** `example.com`'s file pointing to `api.example.com` is a directory-to-authority relationship, not one file governing both. Same brand does not mean same origin.
+- **Conflicts between hints are harmless.** Because no hint is authoritative, a stale directory or an out-of-sync catalog produces at worst a dead pointer, which the confirmation step catches. Precedence rules between hint sources are unnecessary.
+
+### Directory files
+
+An organization whose APIs live on other origins MAY publish a **directory** at its root domain's well-known location. A directory is an `api-agent.yaml` file whose job is pointing, not guiding: it contains the `apis` section (see Full Schema) plus identity fields, and MUST NOT contain operational sections. It answers "where are this organization's APIs and their field guides?" and nothing else.
+
+The directory form deliberately overlaps with RFC 9727's `/.well-known/api-catalog`: the catalog is the general-purpose API inventory, and this spec proposes the `agent-contract` link relation for it (mechanism 4). An organization MAY publish either or both; when both exist they SHOULD list the same APIs, ideally generated from one source. Both are hints of equal standing — origin-anchored confirmation makes arbitration between them unnecessary. Publishers who already maintain an api-catalog lose nothing by skipping the directory form; publishers with neither will find the directory form is a five-line file.
+
 ---
 
 ## File Structure
 
 ```yaml
 # Top-level fields
-apiAgent: "0.3"          # REQUIRED. Spec version.
+apiAgent: "0.4"          # REQUIRED. Spec version.
 generated: <ISO 8601>    # REQUIRED. When this file was last generated or updated.
 source: <string>         # OPTIONAL. Free-form provenance of this file, e.g.
                          #   "generated:super-prompt", "postman:workspace/orders-api",
@@ -135,6 +156,7 @@ signed: <string>         # OPTIONAL. OpenPGP/JWS signature for tamper detection.
 
 # Sections (all OPTIONAL unless noted)
 info: ...                # API identity and context
+apis: ...                # Directory form only: pointers to APIs on other origins
 refs: ...                # Pointers to existing specs and docs
 model: ...               # Conceptual model and happy path
 auth: ...                # Auth guidance and human-in-the-loop triggers
@@ -189,6 +211,44 @@ refs:
 ```
 
 **Design note:** An agent SHOULD fetch and reason over the referenced OpenAPI spec and Arazzo file alongside this document. This file does not replace them. It indexes them and adds what they omit. The OpenAPI spec itself may not be discoverable without this `refs.openapi` pointer — there is no universal standard for where OpenAPI files are hosted.
+
+---
+
+### `apis` — Directory of an organization's APIs
+
+The directory form. A file containing this section is a **directory** (see Discovery: Authority): it points agents at APIs and their authoritative field guides on other origins. A directory MUST NOT contain operational sections (`model`, `auth`, `constraints`, `failures`, `humanGates`, `lifecycle`, `tooling`, `memory`) — operational guidance lives only in the field guide served from each API's own origin, and a directory's entries are discovery hints an agent MUST confirm there.
+
+```yaml
+apis:
+  - name: string          # REQUIRED. Short API name, e.g. "Orders API".
+    baseUrl: string       # REQUIRED. The API's base URL. Any origin.
+    agentContract: string # REQUIRED. URI of that API's api-agent.yaml,
+                          #   served from the API's own origin.
+    summary: string       # One line. What the API does.
+```
+
+**Deliberately thin.** Name, address, contract, one line. Anything richer — versions, docs, OpenAPI pointers, status — belongs in the pointed-to field guide or in an RFC 9727 api-catalog. Thinness keeps the directory a signpost rather than a second catalog to keep in sync.
+
+**Example** — a root domain pointing at APIs on a vendor gateway and an acquired product's domain:
+
+```yaml
+apiAgent: "0.4"
+generated: "2026-07-25T00:00:00Z"
+canonical: "https://github.com/example/api-directory/blob/main/api-agent.yaml"
+
+info:
+  title: "Example Corp APIs"
+
+apis:
+  - name: "Orders API"
+    baseUrl: "https://abc123.execute-api.us-east-1.amazonaws.com/v2"
+    agentContract: "https://abc123.execute-api.us-east-1.amazonaws.com/v2/api-agent.yaml"
+    summary: "Order placement and fulfillment."
+  - name: "Analytics API"
+    baseUrl: "https://api.acquiredproduct.example/v1"
+    agentContract: "https://api.acquiredproduct.example/v1/api-agent.yaml"
+    summary: "Usage reporting and dashboards."
+```
 
 ---
 
@@ -587,7 +647,7 @@ memory:
 
 ```yaml
 # api.example.com/v2/api-agent.yaml
-apiAgent: "0.3"
+apiAgent: "0.4"
 generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
@@ -878,6 +938,10 @@ The following are explicitly out of scope. Existing specs handle these better.
 
 Like any specification, this section is not self-enforcing: it defines what a *compliant* agent does, so implementations can be built and judged against it. The only enforcement point that does not depend on the caller's cooperation is the API's own server-side controls, which is why this section requires them.
 
+### Origin anchoring
+
+Authority is origin-anchored (see Discovery: Authority): a file speaks for an API only when it is served from that API's own origin — its well-known location, its path-append location, or a `Link` header on its own responses. Files found anywhere else, including `apis` directory files and RFC 9727 catalogs, are discovery hints that MUST be confirmed at the API's origin before their pointed-to guidance is trusted. This makes directory spoofing unprofitable: a hostile directory can point an agent at an API, but cannot make that API's origin corroborate a forged field guide.
+
 ### Descriptive vs. imperative fields
 
 The spec's fields fall into two classes with different risk profiles:
@@ -967,6 +1031,7 @@ While the spec is pre-1.0 and marked draft, breaking changes MAY also land in mi
 10. Should `auth` declare delegation requirements (on-behalf-of, actor chains) as the emerging OAuth agent-identity drafts (Cross-App Access, actor profiles, AIMS) stabilize — or is that fully auth.md's territory?
 11. Should `humanGates.conditions` (and `preconditions`) adopt a standard expression grammar such as CEL for compound conditions, rather than the current single-field comparisons?
 12. For very large APIs (hundreds of operations), should the spec define section-level retrieval (e.g. fetching only `failures` for one operation) so agents never load the full file? The sparse-by-default principle covers typical APIs; this covers the pathological case.
+13. Should the `apis` directory form stay deliberately thin (name, baseUrl, agentContract, summary), or grow per-API metadata — and at what point would richer entries duplicate RFC 9727's api-catalog rather than compose with it?
 
 ---
 
@@ -978,4 +1043,4 @@ Before contributing, please read the existing OpenAPI, Arazzo, x-agent-trust, an
 
 ---
 
-*Draft v0.3 — July 22, 2026*
+*Draft v0.4 — July 25, 2026*

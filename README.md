@@ -31,7 +31,9 @@ Built in four layers:
 
 Together these form the **self-healing loop**: an agent that hits undocumented behavior re-fetches the file, compares versions, and either adapts using the migration notes or reports the contract as stale so the owner can fix it. One agent's failure becomes every agent's knowledge.
 
-The spec also ships with a **trust model**: the file is advisory, API-authored, and untrusted by default. Descriptive fields are safe to reason over; imperative fields require human approval; declared limits must also be enforced server-side. See Security Considerations in [SPEC.md](SPEC.md).
+The file also has a second role: a **directory**. APIs routinely live on origins their owners do not brand — vendor gateway domains, dedicated API subdomains, acquisition-era hosts. A root-domain `api-agent.yaml` can be a thin `apis` index pointing to each API and its field guide, wherever they live. Directories are discovery hints, never authorities: an agent confirms every pointer at the API's own origin before trusting it.
+
+The spec also ships with a **trust model**: the file is advisory, API-authored, and untrusted by default. Descriptive fields are safe to reason over; imperative fields require human approval; declared limits must also be enforced server-side. Authority is origin-anchored — only a file served from the API's own origin speaks for that API. See Security Considerations in [SPEC.md](SPEC.md).
 
 **Cost:** a typical file runs 300 to 1,500 tokens, less than one failed call-and-retry cycle. Every section is optional, and a quarter-filled file is a normal file.
 
@@ -57,7 +59,7 @@ The majority of the file can be AI-generated from the tooling engineers already 
 
 ## Status
 
-Draft RFC v0.3, open for public comment.
+Draft RFC v0.4, open for public comment.
 
 This spec is proposed directly to the community. Review it, challenge it, and improve it.
 
@@ -76,6 +78,7 @@ examples/
   orders-api.api-agent.yaml     Financial API example
   crud-api.api-agent.yaml       Simple CRUD API example
   sunset-api.api-agent.yaml     Sunset and successor example
+  directory.api-agent.yaml      Root-domain directory example (apis index)
 ```
 
 An interactive overview, with a clickable example file, lives at [tristandenyer.github.io/api-field-guide-spec](https://tristandenyer.github.io/api-field-guide-spec/).

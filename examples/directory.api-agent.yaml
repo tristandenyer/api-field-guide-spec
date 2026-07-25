@@ -1,0 +1,33 @@
+# Example: API Directory
+# Demonstrates the directory form: a root-domain api-agent.yaml pointing to
+# APIs and their field guides on other origins.
+#
+# A directory is a signpost, not a manual. It carries no operational guidance,
+# and every entry is a discovery hint: an agent MUST confirm each pointer by
+# fetching the field guide from that API's own origin before trusting it
+# (see SPEC.md — Discovery: Authority).
+
+apiAgent: "0.4"
+generated: "2026-07-25T00:00:00Z"
+source: "generated:super-prompt"
+canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/directory.api-agent.yaml"
+
+info:
+  title: "Example Corp APIs"
+  summary: "Directory of Example Corp's APIs and their agent field guides."
+
+apis:
+  - name: "Orders API"
+    baseUrl: "https://abc123.execute-api.us-east-1.amazonaws.com/v2"
+    agentContract: "https://abc123.execute-api.us-east-1.amazonaws.com/v2/api-agent.yaml"
+    summary: "Order placement and fulfillment. Hosted on a vendor gateway domain."
+
+  - name: "Records API"
+    baseUrl: "https://api.example.com/v2"
+    agentContract: "https://api.example.com/.well-known/api-agent.yaml"
+    summary: "Core CRUD resource API on the dedicated API subdomain."
+
+  - name: "Analytics API"
+    baseUrl: "https://api.acquiredproduct.example/v1"
+    agentContract: "https://api.acquiredproduct.example/v1/api-agent.yaml"
+    summary: "Usage reporting. Still on the acquired product's legacy domain."

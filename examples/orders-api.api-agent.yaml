@@ -1,7 +1,7 @@
 # Example: Financial Orders API
 # Demonstrates preconditions, human gates, compensation, and lifecycle
 
-apiAgent: "0.3"
+apiAgent: "0.4"
 generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/orders-api.api-agent.yaml"

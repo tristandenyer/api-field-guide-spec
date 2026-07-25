@@ -9,9 +9,15 @@ This spec uses semantic versioning.
 
 ---
 
-## [Unreleased]
+## [0.4.0] — 2026-07-25
+
+**Directory release.** APIs routinely live on origins their owners do not brand — vendor gateway domains, dedicated API domains, acquisition-era hosts. 0.4 makes `api-agent.yaml` the entry point to all of them: a root-domain file can now be a **directory** pointing to each API's own field guide, and a new **origin-anchored authority rule** makes the pattern safe. Fully additive; 0.3 files remain valid (the schema accepts both versions).
 
 ### Added
+- **`apis` directory form** (the headline): a root-domain `api-agent.yaml` MAY be a directory pointing to APIs and their field guides on other origins (vendor gateway domains, dedicated API domains, acquisition-era hosts). Deliberately thin — `name`, `baseUrl`, `agentContract`, `summary` per entry — and a directory MUST NOT contain operational sections (schema enforces this via `dependentSchemas`). Reconciled with RFC 9727: publish the directory form, an api-catalog with `agent-contract` relations, or both; equal standing as hints, SHOULD list the same APIs.
+- **Origin-anchored authority rule** in Discovery: a field guide is authoritative for a base URL only when reachable through that API's own origin (well-known, path-append, or a `Link` header the API itself serves); a file found anywhere else is a discovery hint that agents MUST confirm at the API's origin. Modeled on the bidirectional attestation of `apple-app-site-association` / `assetlinks.json`. Subdomains are distinct origins; conflicts between hints are harmless by construction, so no precedence rules are needed.
+- **Origin anchoring** subsection in Security Considerations: directory spoofing is unprofitable because a hostile directory cannot make the target API's origin corroborate a forged field guide.
+- Open Question 13: thin vs. rich directory entries and the RFC 9727 duplication boundary.
 - **The Self-Healing Loop** section: the normative detect → re-fetch (conditional requests) → compare `lifecycle.version` → adapt-or-report → regenerate → benefit cycle connecting `lifecycle`, `feedback`, `tooling`, `canonical`, and `memory`. The loop is the spec's core value proposition, now stated explicitly.
 - **Design Principle 7 — sparse by default, cheap to read**: every section optional, 25%-filled files are the norm, publisher token budget (typical file 300–1,500 tokens), agents read selectively.
 - **Payments alignment**: AP2 and x402 relationship-table rows; `humanGates` design note (gates declare *when*, AP2 proves *how* — a valid mandate MAY satisfy a payment gate); `402` entries in the failure taxonomy examples.

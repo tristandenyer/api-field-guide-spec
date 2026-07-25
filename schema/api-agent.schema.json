@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/tristandenyer/api-field-guide-spec/blob/main/schema/api-agent.schema.json",
   "title": "api-agent.yaml",
-  "description": "JSON Schema for the api-agent.yaml spec v0.3",
+  "description": "JSON Schema for the api-agent.yaml spec v0.4",
   "type": "object",
   "required": ["apiAgent", "generated", "canonical"],
   "additionalProperties": false,
@@ -11,7 +11,7 @@
     "apiAgent": {
       "type": "string",
       "description": "Spec version in use.",
-      "enum": ["0.3"]
+      "enum": ["0.3", "0.4"]
     },
 
     "generated": {
@@ -71,6 +71,22 @@
         "changelog": { "type": "string", "format": "uri" },
         "status": { "type": "string", "format": "uri" },
         "agentTrust": { "type": "string", "format": "uri" }
+      }
+    },
+
+    "apis": {
+      "type": "array",
+      "description": "Directory form only: pointers to APIs and their authoritative field guides on other origins. Entries are discovery hints; agents MUST confirm at each API's own origin. A file containing this section is a directory and MUST NOT contain operational sections.",
+      "items": {
+        "type": "object",
+        "required": ["name", "baseUrl", "agentContract"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "description": "Short API name, e.g. Orders API." },
+          "baseUrl": { "type": "string", "format": "uri", "description": "The API's base URL. Any origin." },
+          "agentContract": { "type": "string", "format": "uri", "description": "URI of that API's api-agent.yaml, served from the API's own origin." },
+          "summary": { "type": "string", "description": "One line. What the API does." }
+        }
       }
     },
 
@@ -562,6 +578,22 @@
       }
     }
 
+  },
+
+  "dependentSchemas": {
+    "apis": {
+      "description": "A file containing the apis section is a directory and MUST NOT contain operational sections.",
+      "properties": {
+        "model": false,
+        "auth": false,
+        "constraints": false,
+        "failures": false,
+        "humanGates": false,
+        "lifecycle": false,
+        "tooling": false,
+        "memory": false
+      }
+    }
   },
 
   "$defs": {
