@@ -595,14 +595,23 @@
     <p><strong>New in v0.4 — the directory form.</strong> APIs routinely live on origins their owners don&rsquo;t brand: vendor gateway domains, dedicated API subdomains, acquisition-era hosts. A root-domain <code class="inline">api-agent.yaml</code> can now be a thin <code class="inline">apis</code> index &mdash; name, base URL, field-guide address per API &mdash; pointing agents to every API an organization runs, wherever it lives. Directories are hints, never authorities: a field guide speaks for an API only when it is served from that API&rsquo;s own origin, so an agent confirms every pointer there before trusting it &mdash; the same bidirectional handshake that secures app&ndash;site association files.</p>
   </section>
 
+  <section aria-labelledby="sec-demo">
+    <h2 id="sec-demo" data-no="07">Try it on your agent</h2>
+    <p>There is a live reference implementation at <a href="https://api-agent.tristandenyer.com/">api-agent.tristandenyer.com</a>: a real, running API that publishes these files, built so you can point your own coding agent at it and watch what happens.</p>
+    <p>It runs three scenarios, each with a copy-paste prompt: an autonomous create-read-update-delete flow, a payment flow that pauses for human approval, and a retired version that hands the agent off to its successor. Give your agent the field guide and it reasons its way to a clean result. Withhold the guide and it hits the same traps a human integrator hits on day one.</p>
+    <p>Start at the site for the prompts, or send your agent straight to the directory it would discover on its own:</p>
+<pre><span class="c"># the discovery entry point an agent starts from</span>
+<span class="s">https://api-agent.tristandenyer.com/.well-known/api-agent.yaml</span></pre>
+  </section>
+
   <section aria-labelledby="sec-trust">
-    <h2 id="sec-trust" data-no="07">Built skeptical</h2>
+    <h2 id="sec-trust" data-no="08">Built skeptical</h2>
     <p>The spec pairs its fields with a trust model. The file is <strong>advisory, API-authored, and untrusted by default</strong>: descriptive fields (semantics, gotchas, error meanings) are safe to reason over and checkable against observed behavior; imperative fields (run this command, adopt this successor) require human approval or out-of-band verification. Free text is treated as a prompt-injection surface, and field-guide text never outranks the human operating the agent.</p>
     <p>And because compliance is cooperative, the spec requires what it cannot enforce: every limit that matters must also be enforced server-side or at a gateway. Declared limits protect cooperative agents from mistakes; servers protect the API from everyone else. Full text in <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">the spec&rsquo;s Security Considerations</a>.</p>
   </section>
 
   <section aria-labelledby="sec-why">
-    <h2 id="sec-why" data-no="08">Why it matters</h2>
+    <h2 id="sec-why" data-no="09">Why it matters</h2>
     <p class="lead">The future is not a smarter agent guessing its way through a passive API. It is an API that briefs the agent before the first call: how to authenticate and what to call, what not to do, how to recover, and when to escalate. It says what changed since last time, and it gives the agent a way to report back when reality doesn't match the contract.</p>
     <div class="grid" style="margin-top:1.4rem">
       <div class="card"><h3>OpenAPI</h3><p>helps agents <strong>call</strong> an API.</p></div>
