@@ -7,7 +7,7 @@
 # fetching the field guide from that API's own origin before trusting it
 # (see SPEC.md — Discovery: Authority).
 
-apiAgent: "0.4"
+apiAgent: "0.5"
 generated: "2026-07-25T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/directory.api-agent.yaml"

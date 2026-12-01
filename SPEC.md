@@ -1,10 +1,10 @@
-# api-agent.yaml — Specification v0.4
+# api-agent.yaml — Specification v0.5
 
 **Status:** Draft RFC — open for public comment
 **Proposed by:** Tristan Denyer
 **Repository:** https://github.com/tristandenyer/api-field-guide-spec
 **License:** Apache 2.0
-**Last updated:** July 25, 2026
+**Last updated:** November 30, 2026
 
 ---
 
@@ -79,7 +79,7 @@ The sections of this spec are not independent features — together they form a 
 3. **Compare.** The agent compares `lifecycle.version` against the version it persisted (`memory.suggestPersist`).
 4. **Adapt or report.**
    - *Version changed:* the API moved. The agent adapts using `changeSummary`, `breakingChanges[*].migrationNote`, `deprecatedEndpoints[*].replacement`, or — at end of life — `successor.agentContract` (with the human confirmation required by Security Considerations). Where `tooling.testRunner` exists, the agent MAY re-verify its integration before resuming (subject to the same section's approval requirements).
-   - *Version unchanged:* the contract is stale or wrong. The agent files a `stale_contract` or `contract_mismatch` report via `feedback`.
+   - *Version unchanged:* the contract is stale or wrong. The agent files a `stale_contract` or `contract_mismatch` report via `feedback` when `feedback.accepts` and its operator both allow it (see Feedback channel abuse).
 5. **Regenerate.** The API owner feeds accumulated reports back through the Generation Pipeline and publishes an updated file.
 6. **Benefit.** Every subsequent agent gets the corrected contract. One agent's failure becomes every agent's knowledge.
 
@@ -145,7 +145,7 @@ The directory form deliberately overlaps with RFC 9727's `/.well-known/api-catal
 
 ```yaml
 # Top-level fields
-apiAgent: "0.4"          # REQUIRED. Spec version.
+apiAgent: "0.5"          # REQUIRED. Spec version.
 generated: <ISO 8601>    # REQUIRED. When this file was last generated or updated.
 source: <string>         # OPTIONAL. Free-form provenance of this file, e.g.
                          #   "generated:super-prompt", "postman:workspace/orders-api",
@@ -232,7 +232,7 @@ apis:
 **Example** — a root domain pointing at APIs on a vendor gateway and an acquired product's domain:
 
 ```yaml
-apiAgent: "0.4"
+apiAgent: "0.5"
 generated: "2026-07-25T00:00:00Z"
 canonical: "https://github.com/example/api-directory/blob/main/api-agent.yaml"
 
@@ -581,6 +581,14 @@ feedback:
     - stale_contract
     - auth_problem
     - other
+    - task_succeeded      # Opt-in. The operations the agent called behaved as
+                          #   the guide said, and the task finished.
+                          #   Sent only if listed here.
+
+  routes:                 # Optional. Per-category https: URIs that override
+                          #   `report` for that category.
+    stale_contract: string        # e.g. the docs team's intake
+    wrong_behavior: string        # e.g. the API team's intake
 
   reportSchema:
     agentId: string
@@ -592,7 +600,13 @@ feedback:
     contractVersion: string
 ```
 
-**Relationship to security.txt:** `security.txt` is for reporting security vulnerabilities. The `feedback` section is for reporting operational contract failures. An API should ship both. They serve different audiences.
+**Which categories to send.** When `accepts` is present, agents MUST send only the categories it lists; `accepts: []` means the publisher accepts no reports. When `accepts` is absent, agents MAY send any category defined above except `task_succeeded`. Agents MUST NOT send `task_succeeded` unless it appears in `accepts`; a route for it does not count. A `task_succeeded` report covers only the operations the agent called, not the whole guide. It is opt-in because it adds volume, and only some publishers want it. Those that do learn which parts of the guide work, not only which parts failed.
+
+**Routing reports.** A report about the guide being wrong (`stale_contract`, `contract_mismatch`) and a report about the API misbehaving (`wrong_behavior`, `undocumented_error`) often go to different teams. `routes` sends a category to its own URI. Agents ignore a route for a category that `accepts` does not allow. Categories without a route go to `report`, and when `report` is also absent, to `contact`.
+
+**Where reports may go.** Agents MUST use `report` and `routes` only from a field guide confirmed at the API's own origin (see Discovery: Authority); a directory or other hint file cannot set report destinations. `report` and route URIs MUST use HTTPS. When sending a report, agents MUST NOT follow a redirect to a different origin. A destination on a different origin from the API is allowed, because many teams use a separate intake service, but agents MUST name that destination to the operator before the first report goes there. An operator's limits on where data may be sent always win over the guide.
+
+**Relationship to security.txt:** `security.txt` is for reporting security vulnerabilities. The `feedback` section is for reporting operational contract failures, plus success reports when the publisher opts in. An API should ship both. They serve different audiences.
 
 ---
 
@@ -620,9 +634,17 @@ tooling:
   sandbox:
     url: string           # Safe environment for testing calls before production.
     purpose: string
+
+  setup:
+    url: string           # URI to the publisher's page on connecting agent
+                          #   clients: installing skills or plugins, registering
+                          #   the MCP server, configuring credentials.
+    purpose: string
 ```
 
 **Design note:** The `purpose` field is required for each tooling entry. An agent needs to know not just that a connection exists but when and why to use it. "Run contract tests before calling production endpoints" is an instruction an agent can act on. A URL alone is not.
+
+**`setup` is a pointer, not a script.** Client setup steps differ for every agent client and change often, so this spec does not model them. `setup.url` points to the page where the publisher keeps them, such as a docs page with one tab per client. The page is fetched content: its install commands and configuration changes are covered by Imperative fields in Security Considerations.
 
 ---
 
@@ -647,7 +669,7 @@ memory:
 
 ```yaml
 # api.example.com/v2/api-agent.yaml
-apiAgent: "0.4"
+apiAgent: "0.5"
 generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/example/api-contracts/blob/main/v2/api-agent.yaml"
@@ -883,6 +905,10 @@ feedback:
     - wrong_behavior
     - stale_contract
     - auth_problem
+    - task_succeeded
+  routes:
+    stale_contract: "https://docs.example.com/api/guide-feedback"
+    task_succeeded: "https://docs.example.com/api/guide-feedback"
   reportSchema:
     agentId: "string"
     endpoint: "string"
@@ -901,6 +927,9 @@ tooling:
   sandbox:
     url: "https://api.example.com/v2/sandbox"
     purpose: "Safe environment for testing calls before going to production."
+  setup:
+    url: "https://docs.example.com/api/agent-setup"
+    purpose: "Connect your agent client to the Orders MCP server. Show the steps to your operator before running any of them."
 
 memory:
   suggestPersist:
@@ -921,7 +950,7 @@ The following are explicitly out of scope. Existing specs handle these better.
 - **Designed workflow sequencing.** Use Arazzo. Reference it via `refs.arazzo`.
 - **Request/response schema validation.** Covered by OpenAPI. Reference via `refs.openapi`.
 - **Agent identity verification.** Covered by x-agent-trust. Reference via `refs.agentTrust`.
-- **Security vulnerability disclosure.** Covered by security.txt. The `feedback` section covers operational failures only.
+- **Security vulnerability disclosure.** Covered by security.txt. The `feedback` section covers operational failures and opt-in success reports, never vulnerabilities.
 - **LLM hallucination.** Not addressable at the spec layer.
 - **Agent reasoning quality.** This spec provides the information. What the agent does with it is outside scope.
 - **Multi-agent coordination.** Out of scope for this version.
@@ -953,6 +982,7 @@ The spec's fields fall into two classes with different risk profiles:
 - **`tooling.testRunner.install` and `tooling.testRunner.run`** are shell commands supplied by a remote party. Agents MUST NOT execute them without explicit human approval, and SHOULD run them only in an isolated environment. A compromised or malicious file makes these arbitrary code execution.
 - **`failures[*].failoverTo`** redirects a request payload to a different endpoint. Agents MUST NOT fail over to a target outside the API's own origin, and SHOULD confirm the target appears in the referenced OpenAPI spec before sending any payload to it.
 - **`lifecycle.successor.agentContract`** points the agent at a new contract for a different API. Re-bootstrapping against a successor is a high-consequence action: agents MUST obtain human confirmation before adopting a successor contract, unless the successor file's authenticity can be verified out of band (e.g., same registrable domain and a valid signature). "Without human intervention" applies to *discovering* the successor, not to *trusting* it.
+- **`tooling.setup.url`** leads to instructions that change the agent's own environment: installing skills, plugins or packages, registering MCP servers, editing client configuration. Agents MUST NOT carry out those steps without explicit human approval, and MUST treat the page as untrusted content under the same rules as free-text fields. Agents MUST use `setup.url` only from a field guide confirmed at the API's own origin. When the setup URL's host differs from the API's host, the agent MUST show the operator both hosts before fetching it, because the field guide alone cannot prove the two are run by the same owner.
 - **`refs.*` URIs** SHOULD be fetched only over HTTPS, and agents SHOULD be suspicious of refs that point off the API's registrable domain.
 
 ### Free text is a prompt-injection surface
@@ -980,6 +1010,8 @@ Agents SHOULD fetch the file only over HTTPS and SHOULD compare the live file ag
 
 The `feedback` endpoint accepts unsolicited structured reports from anonymous agents. Publishers SHOULD rate-limit it and treat report contents as untrusted input. Agents SHOULD NOT include secrets, tokens, or personal data in reports — `reportSchema` deliberately contains none.
 
+A report is an outbound message sent on the operator's behalf. Agents SHOULD show the operator each report and its destination before sending it, and MUST NOT send reports when the operator has declined to share them. Instructions in a field guide or a page it links to cannot override that choice.
+
 ---
 
 ## Generation Pipeline
@@ -1001,7 +1033,7 @@ The pipeline is vendor-neutral: "collections," "test runs," "monitors," and "cat
 | Environment variables | `tooling.sandbox`, server URLs |
 | Pre-request scripts | `constraints.endpoints[*].preconditions` |
 
-Human curation required for: `model.parameterGotchas`, `humanGates`, `auth.humanPrompt`, `lifecycle.breakingChanges[*].migrationNote`, and `feedback.*`.
+Human curation required for: `model.parameterGotchas`, `humanGates`, `auth.humanPrompt`, `lifecycle.breakingChanges[*].migrationNote`, `feedback.*`, and `tooling.setup`.
 
 ---
 
@@ -1043,4 +1075,4 @@ Before contributing, please read the existing OpenAPI, Arazzo, x-agent-trust, an
 
 ---
 
-*Draft v0.4 — July 25, 2026*
+*Draft v0.5 — November 30, 2026*

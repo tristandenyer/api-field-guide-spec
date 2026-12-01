@@ -59,7 +59,7 @@ The majority of the file can be AI-generated from the tooling engineers already 
 
 ## Status
 
-Draft RFC v0.4, open for public comment.
+Draft RFC v0.5, open for public comment.
 
 This spec is proposed directly to the community. Review it, challenge it, and improve it.
 

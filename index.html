@@ -59,7 +59,7 @@
   },
   "datePublished": "2026-05-30",
   "dateModified": "2026-07-22",
-  "version": "0.4",
+  "version": "0.5",
   "keywords": "api-agent.yaml, agent-operated APIs, AI agents, operational contract, OpenAPI, Arazzo, MCP, auth.md, agent authentication, human-in-the-loop, API lifecycle, RFC",
   "about": [
     { "@type": "Thing", "name": "AI agents" },
@@ -430,7 +430,7 @@
       <span>Field Manual · Agent Operations</span>
       <span>July 2026</span>
     </div>
-    <div><span class="eyebrow">Edition v0.4</span></div>
+    <div><span class="eyebrow">Edition v0.5</span></div>
     <h1>The API Field Guide</h1>
     <p class="tagline">A pocket reference for the field (if your agent had pockets). It shows an AI agent how to work an API it has never seen before, safely and to completion.</p>
 <pre class="hero-file"><span class="c"># the artifact, published at the API's /.well-known location</span>
@@ -492,7 +492,7 @@
     <div class="fg-explore">
       <p class="fg-mobile-hint">Mobile users, tap a line to see its purpose.</p>
 <pre class="fg-code"><span class="fg-dim c"># served from /.well-known/api-agent.yaml (click any line)</span>
-<button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.4"</span></button>
+<button type="button" class="fg-line" data-fg="apiAgent"><span class="k">apiAgent:</span> <span class="s">"0.5"</span></button>
 <button type="button" class="fg-line" data-fg="canonical"><span class="k">canonical:</span> <span class="s">https://github.com/example/api-contracts/api-agent.yaml</span></button>
 <span class="fg-dim"> </span>
 <button type="button" class="fg-line" data-fg="refs"><span class="k">refs:</span>
@@ -562,7 +562,7 @@
       <li><b>Detect</b><span>An agent hits behavior the contract did not predict: an undocumented error, a dead endpoint, a mismatched response.</span></li>
       <li><b>Re-fetch</b><span>It re-pulls the field guide with a conditional request (an unchanged file costs almost nothing), falling back to the canonical git copy if the API is dark.</span></li>
       <li><b>Compare</b><span><code class="inline">lifecycle.version</code> against the version it persisted last visit.</span></li>
-      <li><b>Adapt or report</b><span>Version changed &rarr; migrate using breaking-change notes, replacements, or the successor contract. Unchanged &rarr; file a <code class="inline">stale_contract</code> report via <code class="inline">feedback</code>.</span></li>
+      <li><b>Adapt or report</b><span>Version changed &rarr; migrate using breaking-change notes, replacements, or the successor contract. Unchanged &rarr; file a <code class="inline">stale_contract</code> report via <code class="inline">feedback</code> when the publisher&rsquo;s <code class="inline">accepts</code> list and the operator both allow it.</span></li>
       <li><b>Regenerate</b><span>The API owner feeds accumulated reports back through the generation pipeline and republishes.</span></li>
       <li><b>Benefit</b><span>Every subsequent agent gets the corrected contract.</span></li>
     </ul>
@@ -626,7 +626,7 @@
 
 <footer>
   <div class="wrap">
-    <p><span class="status">Draft RFC v0.4 · open for public comment</span></p>
+    <p><span class="status">Draft RFC v0.5 · open for public comment</span></p>
     <p>Proposed by Tristan Denyer, directly to the community. Review it, challenge it, and improve it.</p>
     <p>
       <a href="https://github.com/tristandenyer/api-field-guide-spec/blob/main/SPEC.md">Read the full spec</a> ·

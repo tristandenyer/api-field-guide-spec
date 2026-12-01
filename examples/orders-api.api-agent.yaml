@@ -1,7 +1,7 @@
 # Example: Financial Orders API
 # Demonstrates preconditions, human gates, compensation, and lifecycle
 
-apiAgent: "0.4"
+apiAgent: "0.5"
 generated: "2026-07-22T00:00:00Z"
 source: "generated:super-prompt"
 canonical: "https://github.com/tristandenyer/api-field-guide-spec/blob/main/examples/orders-api.api-agent.yaml"
@@ -237,6 +237,10 @@ feedback:
     - wrong_behavior
     - stale_contract
     - auth_problem
+    - task_succeeded
+  routes:
+    stale_contract: "https://docs.example.com/api/guide-feedback"
+    task_succeeded: "https://docs.example.com/api/guide-feedback"
 
 tooling:
   testRunner:
@@ -247,6 +251,9 @@ tooling:
   sandbox:
     url: "https://api.example.com/v2/sandbox"
     purpose: "Safe environment for testing calls before production."
+  setup:
+    url: "https://docs.example.com/api/agent-setup"
+    purpose: "Connect your agent client to the Orders MCP server. Show the steps to your operator before running any of them."
 
 memory:
   suggestPersist:

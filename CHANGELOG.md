@@ -9,6 +9,24 @@ This spec uses semantic versioning.
 
 ---
 
+## [0.5.0] — 2026-11-30
+
+**Setup and feedback release.** A field guide can now point agents to the publisher's client setup page, and the `feedback` channel gains opt-in success reports, per-category routing, and rules on where reports may go and when the operator must see them. 0.4 files remain valid, except one with an `http:` `feedback.report` URI (see Changed). The schema accepts `apiAgent` values `"0.3"`, `"0.4"` and `"0.5"`.
+
+### Added
+- **`tooling.setup`** (`url`, `purpose`): points to the publisher's page on connecting agent clients (skills, plugins, MCP registration, credentials). The spec points to the page and does not model its steps. Imperative fields rules: agents MUST NOT carry out setup steps without human approval, use the URL only from an origin-confirmed guide, and show the operator both hosts when the setup host differs from the API host.
+- **`feedback.accepts: task_succeeded`**: an opt-in report that the operations the agent called behaved as the guide said and the task finished. Agents MUST NOT send it unless it appears in `accepts`.
+- **`feedback.routes`**: per-category HTTPS reporting URIs, so guide errors and API errors can go to different teams. Unrouted categories fall back to `report`, then `contact`.
+- **Where reports may go**: `report` and `routes` count only from an origin-confirmed guide; no cross-origin redirects when sending; a destination off the API's origin is named to the operator before the first report.
+- `accepts` rules made explicit: when present, only listed categories are sent; `accepts: []` means no reports.
+
+### Changed
+- **`feedback.report` must use HTTPS** (prose and schema), matching `routes`. A 0.4 file with an `http:` report URI no longer validates.
+- Feedback channel abuse: reports are outbound messages on the operator's behalf. Agents SHOULD show each report and its destination before sending, and MUST NOT send reports when the operator has declined. The Self-Healing Loop and the one-pager now say the same.
+- `apiAgent` in the spec, the Complete Example and all files in `examples/` is now `"0.5"`.
+
+---
+
 ## [0.4.0] — 2026-07-25
 
 **Directory release.** APIs routinely live on origins their owners do not brand — vendor gateway domains, dedicated API domains, acquisition-era hosts. 0.4 makes `api-agent.yaml` the entry point to all of them: a root-domain file can now be a **directory** pointing to each API's own field guide, and a new **origin-anchored authority rule** makes the pattern safe. Fully additive; 0.3 files remain valid (the schema accepts both versions).
