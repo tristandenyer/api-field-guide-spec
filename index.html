@@ -567,6 +567,7 @@
       <li><b>Benefit</b><span>Every subsequent agent gets the corrected contract.</span></li>
     </ul>
     <div class="callout">One agent's failure becomes every agent's knowledge. Agents stop being passive consumers of stale docs and become the sensing layer that keeps the contract true.</div>
+    <p><strong>New in v0.5 &mdash; setup and feedback.</strong> <code class="inline">tooling.setup</code> points to the publisher&rsquo;s page for connecting agent clients; agents need explicit human approval before following its setup steps. Publishers can opt into <code class="inline">task_succeeded</code> reports through <code class="inline">feedback.accepts</code>, so they hear when calls worked as described and the task finished. <code class="inline">feedback.routes</code> gives each report category its own address, so guide errors and API errors can reach different teams. Both <code class="inline">report</code> and <code class="inline">routes</code> addresses must use HTTPS. Agents should show each report and its destination before sending; the operator can decline, and declined reports must not be sent.</p>
   </section>
 
   <section aria-labelledby="sec-fits">
@@ -592,7 +593,7 @@
     <p>An agent that knows only the domain looks first at a predictable location, following the same convention as <code class="inline">security.txt</code>:</p>
     <pre><span class="s">https://api.example.com/.well-known/api-agent.yaml</span></pre>
     <p>APIs serving multiple live versions may also publish one next to a versioned surface (<code class="inline">/v2/api-agent.yaml</code>). A <code class="inline">canonical</code> address inside the file points to a git-committed copy that survives deployment changes, deprecation, and full shutdown, so the path to a successor API outlives the live endpoint.</p>
-    <p><strong>New in v0.4 — the directory form.</strong> APIs routinely live on origins their owners don&rsquo;t brand: vendor gateway domains, dedicated API subdomains, acquisition-era hosts. A root-domain <code class="inline">api-agent.yaml</code> can now be a thin <code class="inline">apis</code> index &mdash; name, base URL, field-guide address per API &mdash; pointing agents to every API an organization runs, wherever it lives. Directories are hints, never authorities: a field guide speaks for an API only when it is served from that API&rsquo;s own origin, so an agent confirms every pointer there before trusting it &mdash; the same bidirectional handshake that secures app&ndash;site association files.</p>
+    <p><strong>The directory form.</strong> APIs often use addresses outside their owner&rsquo;s main domain, such as gateway domains, dedicated API subdomains, or hosts kept after an acquisition. A root-domain <code class="inline">api-agent.yaml</code> can be a short <code class="inline">apis</code> list &mdash; name, base URL, field-guide address per API &mdash; pointing agents to every API an organization runs, wherever it lives. Directories help agents find field guides; they do not make those guides trustworthy. A field guide speaks for an API only when that API confirms where to find it, so agents check each pointer through the API&rsquo;s own address before trusting it.</p>
   </section>
 
   <section aria-labelledby="sec-demo">
